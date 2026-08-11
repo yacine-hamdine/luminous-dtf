@@ -12,6 +12,8 @@ import orderRoutes, { adminOrderRoutes } from './routes/orderRoutes.js';
 
 const app = express();
 
+// app.set('trust proxy', 1);
+
 app.use(express.json({ limit: '5mb' }));
 app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(helmet());

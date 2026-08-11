@@ -22,7 +22,7 @@ const dtfRollItemSchema = z.object({
 
 export const createOrderSchema = z.object({
   customerName: z.string().min(1),
-  phone: z.string().min(1),
+  phone: z.string().regex(/^0[5-7][0-9]{8}$/, 'Invalid phone number'),
   wilaya: z.string().min(1),
   commune: z.string().min(1),
   address: z.string().min(1),

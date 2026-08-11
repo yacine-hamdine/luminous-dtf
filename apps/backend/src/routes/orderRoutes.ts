@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/requireAdmin.js';
+import { orderLimiter } from '../middleware/rateLimiter.js';
 import {
   createOrder,
   listOrders,
@@ -9,7 +10,7 @@ import {
 
 const router = Router();
 
-router.post('/', createOrder);
+router.post('/', orderLimiter, createOrder);
 
 const adminOrderRoutes = Router();
 
