@@ -2,16 +2,24 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { notFound } from './middleware/notFound.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 
+app.use(express.json({ limit: '5mb' }));
+app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(helmet());
-app.use(cors());
-app.use(morgan('dev'));
-app.use(express.json());
+app.use(process.env.NODE_ENV === 'production' ? morgan('combined') : morgan('dev'));
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use('/api/admin', authRoutes);
+
+app.use('/api', notFound);
+app.use(errorHandler);
 
 export default app;
