@@ -6,6 +6,8 @@ import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import garmentRoutes, { variantRoutes } from './routes/garmentRoutes.js';
+import dtfRollRoutes from './routes/dtfRollRoutes.js';
+import uploadRoutes from './routes/uploadRoutes.js';
 
 const app = express();
 
@@ -21,6 +23,8 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/admin', authRoutes);
 app.use('/api/garments', garmentRoutes);
 app.use('/api/garment-variants', variantRoutes);
+app.use('/api/dtf-rolls', dtfRollRoutes);
+app.use('/api/uploads', uploadRoutes);
 
 app.use('/api', notFound);
 app.use(errorHandler);
