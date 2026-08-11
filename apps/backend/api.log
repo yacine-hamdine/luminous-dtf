@@ -18,3 +18,12 @@ API listening on port 4000
 [0mGET /api/garments [32m200[0m 99.948 ms - 4771[0m
 [0mGET /api/health [32m200[0m 0.686 ms - 15[0m
 [0mGET /api/garments [32m200[0m 112.976 ms - 4771[0m
+[0mGET /api/health [32m200[0m 0.535 ms - 15[0m
+[0mGET /api/health [32m200[0m 0.466 ms - 15[0m
+[0mGET /api/dtf-rolls [32m200[0m 154.357 ms - 482[0m
+[0mGET /api/dtf-rolls [32m200[0m 2.422 ms - 482[0m
+[0mGET /api/dtf-rolls [32m200[0m 89.668 ms - 482[0m
+[0mGET /api/dtf-rolls [32m200[0m 238.975 ms - 482[0m
+[0mGET /api/dtf-rolls [32m200[0m 82.402 ms - 482[0m
+[0mGET /api/dtf-rolls [32m200[0m 105.067 ms - 366[0m
+[0mGET /api/dtf-rolls [32m200[0m 79.040 ms - 366[0m
