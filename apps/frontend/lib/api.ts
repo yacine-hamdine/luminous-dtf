@@ -23,7 +23,9 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
     } catch {
       // keep the default message when the body is not JSON
     }
-    throw new Error(message);
+    const error = new Error(message) as Error & { status?: number };
+    error.status = res.status;
+    throw error;
   }
 
   if (res.status === 204) {

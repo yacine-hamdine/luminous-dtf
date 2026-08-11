@@ -1,8 +1,8 @@
 ▲ Next.js 16.3.0
 - Local:         http://localhost:3001
 - Network:       http://192.168.1.14:3001
-✓ Ready in 708ms
+✓ Ready in 825ms
 ⚠ Warning: Next.js ignored package-lock.json in C:\Users\yacin because it is outside the current Git repository (C:\Users\yacin\OneDrive\Bureau\luminous-dtf).
  To use this directory, set `outputFileTracingRoot` in your Next.js config.
 
-✓ Running next.config.ts took 162ms
+✓ Running next.config.ts took 143ms

@@ -27,3 +27,17 @@ API listening on port 4000
 [0mGET /api/dtf-rolls [32m200[0m 82.402 ms - 482[0m
 [0mGET /api/dtf-rolls [32m200[0m 105.067 ms - 366[0m
 [0mGET /api/dtf-rolls [32m200[0m 79.040 ms - 366[0m
+[0mGET /api/health [32m200[0m 0.730 ms - 15[0m
+[0mGET /api/health [32m200[0m 0.373 ms - 15[0m
+[0mGET /api/garments [32m200[0m 100.105 ms - 4771[0m
+[0mGET /api/garments/cmsoxyxkp0000ioulttl0ezfa [32m200[0m 13.716 ms - 977[0m
+[0mGET /api/garments/cmsoxyxkp0000ioulttl0ezfa [32m200[0m 206.553 ms - 977[0m
+[0mGET /api/garments/cmsoxyxkp0000ioulttl0ezfa [32m200[0m 126.950 ms - 977[0m
+[0mGET /api/garments/cmsoxyxkp0000ioulttl0ezfa [32m200[0m 116.838 ms - 977[0m
+[0mGET /api/garments/cmsoxyxkp0000ioulttl0ezfa [32m200[0m 96.418 ms - 977[0m
+[0mGET /api/garments/cmsoxyxkp0000ioulttl0ezfa [32m200[0m 105.815 ms - 977[0m
+[0mGET /api/garments/does-not-exist-123 [33m404[0m 99.058 ms - 29[0m
+[0mGET /api/garments/does-not-exist-123 [33m404[0m 2.244 ms - 29[0m
+[0mGET /api/garments/does-not-exist-123 [33m404[0m 135.414 ms - 29[0m
+[0mGET /api/garments/does-not-exist-123 [33m404[0m 204.378 ms - 29[0m
+[0mGET /api/garments/cmsp9t9ab00005sul8akfda22 [32m200[0m 104.063 ms - 227[0m
