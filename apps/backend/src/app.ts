@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import garmentRoutes, { variantRoutes } from './routes/garmentRoutes.js';
 import dtfRollRoutes from './routes/dtfRollRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import orderRoutes, { adminOrderRoutes } from './routes/orderRoutes.js';
 
 const app = express();
 
@@ -25,6 +26,8 @@ app.use('/api/garments', garmentRoutes);
 app.use('/api/garment-variants', variantRoutes);
 app.use('/api/dtf-rolls', dtfRollRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/admin/orders', adminOrderRoutes);
 
 app.use('/api', notFound);
 app.use(errorHandler);
