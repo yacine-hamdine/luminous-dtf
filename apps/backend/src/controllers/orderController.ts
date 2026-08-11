@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { createOrderSchema, updateOrderStatusSchema, orderStatusSchema } from '../validation/orderSchemas.js';
+import { orderNotificationInclude, sendOrderNotification } from '../lib/sendOrderNotification.js';
 
 function isNotFound(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2025';
@@ -85,10 +86,14 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         totalPrice,
         items: { create: itemData },
       },
-      include: { items: true },
+      include: orderNotificationInclude,
     });
 
-    // TODO: sendOrderNotification(order)
+    try {
+      await sendOrderNotification(order);
+    } catch (err) {
+      console.error('Failed to send order notification:', err);
+    }
 
     res.status(201).json(order);
   } catch (err) {
