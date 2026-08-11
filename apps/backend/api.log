@@ -1,3 +1,20 @@
 API listening on port 4000
-[0mGET /api/health [32m200[0m 5.270 ms - 15[0m
-[0mGET /api/garments [32m200[0m 1006.224 ms - 4771[0m
+[0mGET /api/health [32m200[0m 5.480 ms - 15[0m
+[0mGET /api/health [32m200[0m 1.088 ms - 15[0m
+[0mGET /api/garments [32m200[0m 1917.286 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 8.165 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 153.948 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 6.564 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 100.180 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 164.941 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 6.357 ms - 4771[0m
+[0mGET /api/health [32m200[0m 0.670 ms - 15[0m
+[0mGET /api/garments [32m200[0m 96.496 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 6.507 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 6.038 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 3.427 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 97.830 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 4.738 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 99.948 ms - 4771[0m
+[0mGET /api/health [32m200[0m 0.686 ms - 15[0m
+[0mGET /api/garments [32m200[0m 112.976 ms - 4771[0m

@@ -28,6 +28,21 @@ export default function GarmentCard({ garment }: { garment: Garment }) {
 
       <div className="p-4">
         <p className="text-base font-semibold text-deepNavy">{garment.name}</p>
+        {garment.variants && garment.variants.length > 0 && (
+          <div className="mt-2 flex items-center gap-1.5">
+            {garment.variants.slice(0, 4).map((variant) => (
+              <span
+                key={variant.id}
+                title={variant.colorName}
+                className="h-3 w-3 rounded-full ring-1 ring-inset ring-neutral-300"
+                style={{ backgroundColor: variant.colorHex }}
+              />
+            ))}
+            {garment.variants.length > 4 && (
+              <span className="text-xs text-neutral-500">+{garment.variants.length - 4}</span>
+            )}
+          </div>
+        )}
         <p className="mt-1 text-lg font-semibold text-deepNavy">
           <span className="text-sm font-normal text-neutral-500">From </span>
           {garment.basePrice} DZD
