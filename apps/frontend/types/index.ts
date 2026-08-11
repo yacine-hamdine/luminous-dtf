@@ -9,6 +9,14 @@ export interface PrintArea {
   height: number;
 }
 
+export interface DesignTransform {
+  x: number;
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  rotation: number;
+}
+
 export interface Garment {
   id: string;
   name: string;
@@ -66,7 +74,7 @@ export interface OrderItem {
   unitPrice: number;
   designImageUrl?: string | null;
   previewImageUrl?: string | null;
-  designTransform?: Record<string, unknown> | null;
+  designTransform?: DesignTransform | null;
   dtfRollId?: string | null;
   meters?: number | null;
   garmentColorVariant?: GarmentColorVariant | null;

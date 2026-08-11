@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import type { DesignTransform } from "@/types";
 
 export interface CartItem {
   id: string;
@@ -12,7 +13,7 @@ export interface CartItem {
   unitPrice: number;
   designImageUrl?: string;
   previewImageUrl?: string;
-  designTransform?: Record<string, unknown>;
+  designTransform?: DesignTransform;
   dtfRollId?: string;
   rollName?: string;
   meters?: number;
