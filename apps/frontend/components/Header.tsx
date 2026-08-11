@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useCartCount } from "@/store/cart";
 
 const NAV_LINKS = [
   { label: "Shop", href: "/shop" },
@@ -64,8 +65,7 @@ function CloseIcon() {
 
 export default function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // TODO: wire to cart store
-  const cartCount = 0;
+  const cartCount = useCartCount();
 
   useEffect(() => {
     if (!drawerOpen) return;
