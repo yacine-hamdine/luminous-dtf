@@ -1,9 +1,188 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { apiGet } from "@/lib/adminApi";
+import { STATUS_PILL_CLASSES, STATUS_LABELS } from "@/lib/orderStatus";
+import type { Order, OrderStatus } from "@/types";
+
+const STATUS_FILTERS: ("all" | OrderStatus)[] = [
+  "all",
+  "pending",
+  "confirmed",
+  "printing",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+
+const FILTER_LABELS: Record<"all" | OrderStatus, string> = {
+  all: "All",
+  ...STATUS_LABELS,
+};
+
+const PAGE_SIZE = 10;
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 export default function AdminOrdersPage() {
+  const [status, setStatus] = useState<"all" | OrderStatus>("all");
+  const [page, setPage] = useState(1);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
+    if (status !== "all") params.set("status", status);
+
+    apiGet<{ orders: Order[]; total: number }>(`/admin/orders?${params.toString()}`)
+      .then((data) => {
+        if (!cancelled) {
+          setOrders(data.orders);
+          setTotal(data.total);
+          setLoading(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load orders");
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [status, page]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  function changeStatus(next: "all" | OrderStatus) {
+    setStatus(next);
+    setPage(1);
+    setLoading(true);
+    setError(null);
+  }
+
+  function prevPage() {
+    if (page <= 1) return;
+    setPage(page - 1);
+    setLoading(true);
+    setError(null);
+  }
+
+  function nextPage() {
+    if (page >= totalPages) return;
+    setPage(page + 1);
+    setLoading(true);
+    setError(null);
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Orders</h1>
-      <div className="mt-6 rounded-2xl border border-neutral-200 bg-white p-8 text-center text-neutral-500">
-        Order management is coming soon.
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        {STATUS_FILTERS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => changeStatus(s)}
+            className={
+              s === status
+                ? "rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white"
+                : "rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium text-deepNavy transition-colors hover:border-accent hover:text-accent"
+            }
+          >
+            {FILTER_LABELS[s]}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {error}
+        </div>
+      )}
+
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
+        {loading ? (
+          <p className="p-8 text-center text-neutral-500">Loading orders...</p>
+        ) : orders.length === 0 ? (
+          <p className="p-8 text-center text-neutral-500">No orders found.</p>
+        ) : (
+          <table className="min-w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
+                <th className="px-4 py-3 font-semibold">Order</th>
+                <th className="px-4 py-3 font-semibold">Customer</th>
+                <th className="px-4 py-3 font-semibold">Phone</th>
+                <th className="px-4 py-3 font-semibold">Wilaya</th>
+                <th className="px-4 py-3 font-semibold">Total</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 font-semibold">Date</th>
+                <th className="px-4 py-3 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id} className="border-b border-neutral-100 last:border-b-0">
+                  <td className="px-4 py-3 font-mono text-xs text-neutral-600">#{order.id.slice(-6)}</td>
+                  <td className="px-4 py-3 font-medium text-deepNavy">{order.customerName}</td>
+                  <td className="px-4 py-3 text-neutral-600">{order.phone}</td>
+                  <td className="px-4 py-3 text-neutral-600">{order.wilaya}</td>
+                  <td className="px-4 py-3 font-semibold text-deepNavy">{order.totalPrice} DZD</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${STATUS_PILL_CLASSES[order.status]}`}
+                    >
+                      {STATUS_LABELS[order.status]}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-neutral-600">{formatDate(order.createdAt)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <Link
+                      href={`/admin/orders/${order.id}`}
+                      className="font-semibold text-accent transition-colors hover:text-[#e55b28]"
+                    >
+                      View
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="mt-5 flex items-center justify-between">
+        <p className="text-sm text-neutral-500">
+          Page {page} of {totalPages} · {total} order{total === 1 ? "" : "s"}
+        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={prevPage}
+            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-deepNavy transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={nextPage}
+            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-deepNavy transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </div>
   );

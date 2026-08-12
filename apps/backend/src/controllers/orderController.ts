@@ -134,11 +134,20 @@ export async function listOrders(req: Request, res: Response, next: NextFunction
   }
 }
 
+const orderDetailsInclude = {
+  items: {
+    include: {
+      garmentColorVariant: { include: { garment: true } },
+      dtfRoll: true,
+    },
+  },
+} as const;
+
 export async function getOrderById(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
-      include: { items: true },
+      include: orderDetailsInclude,
     });
     if (!order) {
       res.status(404).json({ error: 'Order not found' });
@@ -161,7 +170,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
     const order = await prisma.order.update({
       where: { id: req.params.id },
       data: { status: parsed.data.status },
-      include: { items: true },
+      include: orderDetailsInclude,
     });
     res.json(order);
   } catch (err) {
