@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiGet, apiPatch } from "@/lib/adminApi";
 import { ORDER_STATUSES, STATUS_LABELS, STATUS_PILL_CLASSES } from "@/lib/orderStatus";
-import type { Order, OrderItem, OrderStatus } from "@/types";
+import type { DesignTransform, Order, OrderItem, OrderStatus } from "@/types";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
@@ -15,14 +15,102 @@ function formatClock(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-function itemDescription(item: OrderItem): string {
-  if (item.type === "garment") {
-    const variant = item.garmentColorVariant;
-    const color = item.garmentColorVariant?.colorName;
-    const garment = variant?.garment as { name?: string } | undefined;
-    return `${garment?.name ?? "Customized garment"} · ${color ?? "–"} · Size ${item.size ?? "–"}`;
-  }
-  return `${item.dtfRoll?.name ?? "DTF roll"} (${item.meters ?? 0} m)`;
+function transformRows(transform?: DesignTransform | null) {
+  return [
+    { label: "x", value: transform?.x },
+    { label: "y", value: transform?.y },
+    { label: "scaleX", value: transform?.scaleX },
+    { label: "scaleY", value: transform?.scaleY },
+    { label: "rotation", value: transform?.rotation },
+  ] as const;
+}
+
+function GarmentItemCard({ item }: { item: OrderItem }) {
+  const variant = item.garmentColorVariant;
+  const garmentName = variant?.garment?.name ?? "Customized garment";
+  const color = variant?.colorName;
+  const size = item.size;
+
+  return (
+    <article className="rounded-2xl border border-neutral-200 bg-white p-5">
+      <div className="flex gap-4">
+        {item.previewImageUrl ? (
+          <div className="h-44 w-36 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+            {/* design previews may come from R2/CDN hosts not in next/image remotePatterns */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={item.previewImageUrl}
+              alt={`${garmentName} preview`}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="flex h-44 w-36 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-xs text-neutral-400">
+            No preview
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-deepNavy">{garmentName}</p>
+          <p className="mt-0.5 text-sm text-neutral-600">
+            {color ?? "–"} · Size {size ?? "–"}
+          </p>
+          <p className="mt-1 text-sm text-neutral-600">× {item.quantity}</p>
+          <p className="mt-3 font-semibold text-deepNavy">{item.quantity * item.unitPrice} DZD</p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+        {item.designImageUrl && (
+          <a
+            href={item.designImageUrl}
+            download
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border-2 border-deepNavy px-4 py-2 font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+          >
+            Download Original
+          </a>
+        )}
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium text-neutral-600 transition-colors hover:text-accent">
+            Design transform
+          </summary>
+          <dl className="mt-2 rounded-lg bg-neutral-50 px-3 py-2">
+            {transformRows(item.designTransform).map((row) => (
+              <div key={row.label} className="flex justify-between gap-6 py-0.5">
+                <dt className="text-neutral-500">{row.label}</dt>
+                <dd className="font-mono text-xs text-deepNavy">
+                  {typeof row.value === "number" ? row.value : "–"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </div>
+    </article>
+  );
+}
+
+function RollItemCard({ item }: { item: OrderItem }) {
+  const meters = item.meters ?? 0;
+  const total = Math.round(meters * item.unitPrice);
+  return (
+    <article className="rounded-2xl border border-neutral-200 bg-white p-5">
+      <p className="truncate font-semibold text-deepNavy">{item.dtfRoll?.name ?? "DTF roll"}</p>
+      <p className="mt-0.5 text-sm text-neutral-600">{meters} m</p>
+      <div className="mt-3 space-y-1 text-sm">
+        <div className="flex justify-between text-neutral-600">
+          <span>Price per meter</span>
+          <span className="font-medium text-deepNavy">{item.unitPrice} DZD</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-neutral-600">Total</span>
+          <span className="font-semibold text-deepNavy">{total} DZD</span>
+        </div>
+      </div>
+    </article>
+  );
 }
 
 export default function AdminOrderDetailPage() {
@@ -34,6 +122,7 @@ export default function AdminOrderDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +152,8 @@ export default function AdminOrderDetailPage() {
     try {
       const updated = await apiPatch<Order>(`/admin/orders/${orderId}/status`, { status });
       setOrder(updated);
+      setToast(`Status updated to ${STATUS_LABELS[status]}`);
+      setTimeout(() => setToast(null), 2500);
     } catch (err) {
       setUpdateError(err instanceof Error ? err.message : "Failed to update status");
     } finally {
@@ -118,93 +209,86 @@ export default function AdminOrderDetailPage() {
         </div>
       )}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-            <h2 className="text-lg font-bold text-deepNavy">Items</h2>
-            <ul className="mt-4 divide-y divide-neutral-100">
-              {order.items?.map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-deepNavy">{itemDescription(item)}</p>
-                    <p className="text-neutral-500">
-                      {item.type === "garment" ? `× ${item.quantity}` : `${item.meters} m total`}
-                    </p>
-                  </div>
-                  <p className="shrink-0 font-semibold text-deepNavy">
-                    {item.type === "garment"
-                      ? `${item.quantity * item.unitPrice} DZD`
-                      : `${Math.round((item.meters ?? 0) * item.unitPrice)} DZD`}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex justify-between border-t border-neutral-200 pt-4">
-              <span className="font-medium text-deepNavy">Total</span>
-              <span className="text-xl font-bold text-deepNavy">{order.totalPrice} DZD</span>
+      <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6">
+        <h2 className="text-lg font-bold text-deepNavy">Customer</h2>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-neutral-500">Name</dt>
+            <dd className="font-medium text-deepNavy">{order.customerName}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-neutral-500">Phone</dt>
+            <dd className="font-medium text-deepNavy" dir="ltr">
+              {order.phone}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-neutral-500">Wilaya</dt>
+            <dd className="font-medium text-deepNavy">{order.wilaya}</dd>
+          </div>
+          {order.commune && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-neutral-500">Commune</dt>
+              <dd className="font-medium text-deepNavy">{order.commune}</dd>
             </div>
-          </section>
+          )}
+          <div className="flex justify-between gap-3">
+            <dt className="text-neutral-500">Address</dt>
+            <dd className="max-w-[60%] text-right font-medium text-deepNavy">{order.address}</dd>
+          </div>
+          {order.notes && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-neutral-500">Notes</dt>
+              <dd className="max-w-[60%] text-right text-neutral-700">{order.notes}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
 
-          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-            <h2 className="text-lg font-bold text-deepNavy">Delivery details</h2>
-            <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500">Customer</dt>
-                <dd className="font-medium text-deepNavy">{order.customerName}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500">Phone</dt>
-                <dd className="font-medium text-deepNavy" dir="ltr">
-                  {order.phone}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500">Wilaya</dt>
-                <dd className="font-medium text-deepNavy">{order.wilaya}</dd>
-              </div>
-              {order.commune && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-neutral-500">Commune</dt>
-                  <dd className="font-medium text-deepNavy">{order.commune}</dd>
-                </div>
-              )}
-              <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500">Address</dt>
-                <dd className="max-w-[60%] text-right font-medium text-deepNavy">{order.address}</dd>
-              </div>
-              {order.notes && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-neutral-500">Notes</dt>
-                  <dd className="max-w-[60%] text-right text-neutral-700">{order.notes}</dd>
-                </div>
-              )}
-            </dl>
-          </section>
+      <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-lg font-bold text-deepNavy">Items</h2>
+          <div className="flex items-center gap-3">
+            <label htmlFor="status" className="text-sm font-semibold text-deepNavy">
+              Status
+            </label>
+            <select
+              id="status"
+              value={order.status}
+              disabled={updating}
+              onChange={(e) => updateStatus(e.target.value as OrderStatus)}
+              className="rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {ORDER_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <aside className="rounded-2xl border border-neutral-200 bg-white p-6">
-          <h2 className="text-lg font-bold text-deepNavy">Update status</h2>
-          <label htmlFor="status" className="mt-4 mb-1.5 block text-sm font-semibold text-deepNavy">
-            Status
-          </label>
-          <select
-            id="status"
-            value={order.status}
-            disabled={updating}
-            onChange={(e) => updateStatus(e.target.value as OrderStatus)}
-            className="w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {ORDER_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-          <p className="mt-3 text-xs text-neutral-500">
-            {updating ? "Saving..." : "Changing the status saves immediately."}
-          </p>
-        </aside>
-      </div>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          {order.items?.map((item) =>
+            item.type === "garment" ? (
+              <GarmentItemCard key={item.id} item={item} />
+            ) : (
+              <RollItemCard key={item.id} item={item} />
+            ),
+          )}
+        </div>
+
+        <div className="mt-6 flex justify-between border-t border-neutral-200 pt-4">
+          <span className="font-medium text-deepNavy">Total</span>
+          <span className="text-xl font-bold text-deepNavy">{order.totalPrice} DZD</span>
+        </div>
+      </section>
+
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
