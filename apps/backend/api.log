@@ -65,3 +65,15 @@ API listening on port 4000
 [0mPOST /api/orders [33m400[0m 1.140 ms - 32[0m
 [0mPOST /api/orders [33m400[0m 4.577 ms - 46[0m
 [0mPOST /api/orders [33m400[0m 1.150 ms - 52[0m
+[0mGET /api/garments [32m200[0m 122.720 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 401.612 ms - 4771[0m
+[0mGET /api/garments/cmsoxyxmf000bioulj6cb7wb0 [32m200[0m 5.537 ms - 722[0m
+[0mGET /api/garments/cmsoxyxmf000bioulj6cb7wb0 [32m200[0m 177.719 ms - 722[0m
+[0mGET /api/garments [32m200[0m 8.765 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 260.808 ms - 4771[0m
+[0mGET /api/dtf-rolls [32m200[0m 5.599 ms - 366[0m
+[0mGET /api/garments [32m200[0m 199.056 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 13.551 ms - 4771[0m
+[0mGET /api/garments [32m200[0m 202.562 ms - 4771[0m
+[0mGET /api/dtf-rolls [32m200[0m 4.982 ms - 366[0m
+[0mPOST /api/orders [32m201[0m 274.514 ms - 1655[0m

@@ -3,87 +3,35 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { apiPost } from "@/lib/api";
+import { PHONE_REGEX, WILAYAS } from "@/lib/wilayas";
 import { getTotalPrice, useCartStore } from "@/store/cart";
 import type { Order } from "@/types";
 
-const WILAYAS: { code: number; name: string }[] = [
-  { code: 1, name: "Adrar" },
-  { code: 2, name: "Chlef" },
-  { code: 3, name: "Laghouat" },
-  { code: 4, name: "Oum El Bouaghi" },
-  { code: 5, name: "Batna" },
-  { code: 6, name: "Béjaïa" },
-  { code: 7, name: "Biskra" },
-  { code: 8, name: "Béchar" },
-  { code: 9, name: "Blida" },
-  { code: 10, name: "Bouira" },
-  { code: 11, name: "Tamanrasset" },
-  { code: 12, name: "Tébessa" },
-  { code: 13, name: "Tlemcen" },
-  { code: 14, name: "Tiaret" },
-  { code: 15, name: "Tizi Ouzou" },
-  { code: 16, name: "Alger" },
-  { code: 17, name: "Djelfa" },
-  { code: 18, name: "Jijel" },
-  { code: 19, name: "Sétif" },
-  { code: 20, name: "Saïda" },
-  { code: 21, name: "Skikda" },
-  { code: 22, name: "Sidi Bel Abbès" },
-  { code: 23, name: "Annaba" },
-  { code: 24, name: "Guelma" },
-  { code: 25, name: "Constantine" },
-  { code: 26, name: "Médéa" },
-  { code: 27, name: "Mostaganem" },
-  { code: 28, name: "M'Sila" },
-  { code: 29, name: "Mascara" },
-  { code: 30, name: "Ouargla" },
-  { code: 31, name: "Oran" },
-  { code: 32, name: "El Bayadh" },
-  { code: 33, name: "Illizi" },
-  { code: 34, name: "Bordj Bou Arreridj" },
-  { code: 35, name: "Boumerdès" },
-  { code: 36, name: "El Tarf" },
-  { code: 37, name: "Tindouf" },
-  { code: 38, name: "Tissemsilt" },
-  { code: 39, name: "El Oued" },
-  { code: 40, name: "Khenchela" },
-  { code: 41, name: "Souk Ahras" },
-  { code: 42, name: "Tipaza" },
-  { code: 43, name: "Mila" },
-  { code: 44, name: "Aïn Defla" },
-  { code: 45, name: "Naâma" },
-  { code: 46, name: "Aïn Témouchent" },
-  { code: 47, name: "Ghardaïa" },
-  { code: 48, name: "Relizane" },
-  { code: 49, name: "Timimoun" },
-  { code: 50, name: "Bordj Badji Mokhtar" },
-  { code: 51, name: "Ouled Djellal" },
-  { code: 52, name: "Béni Abbès" },
-  { code: 53, name: "In Salah" },
-  { code: 54, name: "In Guezzam" },
-  { code: 55, name: "Touggourt" },
-  { code: 56, name: "Djanet" },
-  { code: 57, name: "El M'Ghair" },
-  { code: 58, name: "El Meniaa" },
-];
+const checkoutSchema = z.object({
+  customerName: z
+    .string()
+    .trim()
+    .min(1, "Full name is required"),
+  phone: z
+    .string()
+    .trim()
+    .regex(PHONE_REGEX, "Enter a valid Algerian mobile number (05/06/07 followed by 8 digits)"),
+  wilaya: z.enum(WILAYAS, { errorMap: () => ({ message: "Select your wilaya" }) }),
+  commune: z.string().trim().min(1, "Commune is required"),
+  address: z.string().trim().min(1, "Delivery address is required"),
+  notes: z.string().optional(),
+});
 
-const PHONE_REGEX = /^0[5-7][0-9]{8}$/;
+type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 const inputClass =
   "w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy placeholder:text-neutral-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
-const inputErrorClass = "border-red-400 focus:border-red-400 focus:ring-red-300";
-
-interface CheckoutForm {
-  customerName: string;
-  phone: string;
-  wilaya: string;
-  commune: string;
-  address: string;
-  notes: string;
-}
-
-const EMPTY_FORM: CheckoutForm = { customerName: "", phone: "", wilaya: "", commune: "", address: "", notes: "" };
+const errorClass =
+  "border-red-400 focus:border-red-400 focus:ring-red-300";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -91,11 +39,16 @@ export default function CheckoutPage() {
   const clear = useCartStore((state) => state.clear);
   const hasHydrated = useCartStore((state) => state._hasHydrated);
 
-  const [form, setForm] = useState<CheckoutForm>(EMPTY_FORM);
-  const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: { notes: "" },
+  });
 
+  const [formError, setFormError] = useState<string | null>(null);
   const total = useMemo(() => getTotalPrice(items), [items]);
 
   if (!hasHydrated) {
@@ -117,26 +70,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const setField = (field: keyof CheckoutForm, value: string) => {
-    setForm((f) => ({ ...f, [field]: value }));
-    setErrors((e) => ({ ...e, [field]: undefined }));
-    setFormError(null);
-  };
-
-  const validate = (): Partial<Record<keyof CheckoutForm, string>> => {
-    const nextErrors: Partial<Record<keyof CheckoutForm, string>> = {};
-    if (!form.customerName.trim()) nextErrors.customerName = "Full name is required";
-    if (!PHONE_REGEX.test(form.phone.trim())) {
-      nextErrors.phone = "Enter a valid Algerian mobile number (05/06/07 followed by 8 digits)";
-    }
-    if (!form.wilaya) nextErrors.wilaya = "Select your wilaya";
-    if (!form.commune.trim()) nextErrors.commune = "Commune is required";
-    if (!form.address.trim()) nextErrors.address = "Delivery address is required";
-    return nextErrors;
-  };
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (values: CheckoutFormValues) => {
     setFormError(null);
 
     const missingDesign = items.some((i) =>
@@ -149,21 +83,14 @@ export default function CheckoutPage() {
       return;
     }
 
-    const nextErrors = validate();
-    setErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) {
-      return;
-    }
-
-    setSubmitting(true);
     try {
       const order = await apiPost<Order>("/orders", {
-        customerName: form.customerName.trim(),
-        phone: form.phone.trim(),
-        wilaya: form.wilaya.trim(),
-        commune: form.commune.trim(),
-        address: form.address.trim(),
-        notes: form.notes.trim() || undefined,
+        customerName: values.customerName,
+        phone: values.phone,
+        wilaya: values.wilaya,
+        commune: values.commune,
+        address: values.address,
+        notes: values.notes || undefined,
         items: items.map((i) =>
           i.type === "garment"
             ? {
@@ -183,12 +110,13 @@ export default function CheckoutPage() {
         ),
       });
       clear();
-      router.push(`/checkout/success?order=${order.id}&total=${order.totalPrice}`);
+      router.push(`/order-confirmation/${order.id}`);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
-      setSubmitting(false);
     }
   };
+
+  const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:py-14">
@@ -200,7 +128,7 @@ export default function CheckoutPage() {
         </div>
       )}
 
-      <form onSubmit={submit} className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <section className="rounded-2xl border border-neutral-200 bg-white p-6">
             <h2 className="text-lg font-bold text-deepNavy">Your details</h2>
@@ -212,13 +140,12 @@ export default function CheckoutPage() {
                 <input
                   id="customerName"
                   type="text"
-                  value={form.customerName}
-                  onChange={(e) => setField("customerName", e.target.value)}
-                  className={errors.customerName ? `${inputClass} ${inputErrorClass}` : inputClass}
                   placeholder="Ahmed Benali"
+                  className={fieldClass(Boolean(errors.customerName))}
+                  {...register("customerName")}
                 />
                 {errors.customerName && (
-                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.customerName}</p>
+                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.customerName.message}</p>
                 )}
               </div>
 
@@ -229,12 +156,13 @@ export default function CheckoutPage() {
                 <input
                   id="phone"
                   type="tel"
-                  value={form.phone}
-                  onChange={(e) => setField("phone", e.target.value)}
-                  className={errors.phone ? `${inputClass} ${inputErrorClass}` : inputClass}
                   placeholder="06 12 34 56 78"
+                  className={fieldClass(Boolean(errors.phone))}
+                  {...register("phone")}
                 />
-                {errors.phone && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.phone}</p>}
+                {errors.phone && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.phone.message}</p>
+                )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -244,18 +172,19 @@ export default function CheckoutPage() {
                   </label>
                   <select
                     id="wilaya"
-                    value={form.wilaya}
-                    onChange={(e) => setField("wilaya", e.target.value)}
-                    className={errors.wilaya ? `${inputClass} ${inputErrorClass}` : inputClass}
+                    className={fieldClass(Boolean(errors.wilaya))}
+                    {...register("wilaya")}
                   >
                     <option value="">Select wilaya</option>
-                    {WILAYAS.map((w) => (
-                      <option key={w.code} value={w.name}>
-                        {String(w.code).padStart(2, "0")} — {w.name}
+                    {WILAYAS.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
                       </option>
                     ))}
                   </select>
-                  {errors.wilaya && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.wilaya}</p>}
+                  {errors.wilaya && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">{errors.wilaya.message}</p>
+                  )}
                 </div>
 
                 <div>
@@ -265,12 +194,13 @@ export default function CheckoutPage() {
                   <input
                     id="commune"
                     type="text"
-                    value={form.commune}
-                    onChange={(e) => setField("commune", e.target.value)}
-                    className={errors.commune ? `${inputClass} ${inputErrorClass}` : inputClass}
                     placeholder="Bir Mourad Raïs"
+                    className={fieldClass(Boolean(errors.commune))}
+                    {...register("commune")}
                   />
-                  {errors.commune && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.commune}</p>}
+                  {errors.commune && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">{errors.commune.message}</p>
+                  )}
                 </div>
               </div>
 
@@ -278,15 +208,16 @@ export default function CheckoutPage() {
                 <label htmlFor="address" className="mb-1.5 block text-sm font-semibold text-deepNavy">
                   Delivery address
                 </label>
-                <input
+                <textarea
                   id="address"
-                  type="text"
-                  value={form.address}
-                  onChange={(e) => setField("address", e.target.value)}
-                  className={errors.address ? `${inputClass} ${inputErrorClass}` : inputClass}
+                  rows={3}
                   placeholder="Lot 25, Rue des Frères Bouzid"
+                  className={`${fieldClass(Boolean(errors.address))} resize-y`}
+                  {...register("address")}
                 />
-                {errors.address && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.address}</p>}
+                {errors.address && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.address.message}</p>
+                )}
               </div>
 
               <div>
@@ -296,10 +227,9 @@ export default function CheckoutPage() {
                 <textarea
                   id="notes"
                   rows={3}
-                  value={form.notes}
-                  onChange={(e) => setField("notes", e.target.value)}
-                  className={`${inputClass} resize-y`}
                   placeholder="Anything we should know about your order?"
+                  className={`${inputClass} resize-y`}
+                  {...register("notes")}
                 />
               </div>
             </div>
@@ -334,10 +264,10 @@ export default function CheckoutPage() {
           </dl>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={isSubmitting}
             className="mt-6 w-full rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting ? "Placing order..." : "Place Order"}
+            {isSubmitting ? "Placing order..." : "Place Order"}
           </button>
           <p className="mt-3 text-center text-xs text-neutral-500">
             Payment is collected on delivery (cash on delivery).
