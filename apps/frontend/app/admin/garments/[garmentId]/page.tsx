@@ -1,0 +1,593 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/adminApi";
+import { uploadFile } from "@/lib/api";
+import { formatGarmentType, GARMENT_TYPES } from "@/lib/garmentTypes";
+import PrintAreaCalibrator from "@/components/admin/PrintAreaCalibrator";
+import type { Garment, GarmentColorVariant, PrintArea } from "@/types";
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+const inputClass =
+  "w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy placeholder:text-neutral-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
+const errorClass = "border-red-400 focus:border-red-400 focus:ring-red-300";
+
+const garmentSchema = z.object({
+  name: z.string().trim().min(1, "Name is required"),
+  type: z.enum(GARMENT_TYPES, { errorMap: () => ({ message: "Select a type" }) }),
+  basePrice: z.coerce.number().int("Enter a whole number").nonnegative("Base price cannot be negative"),
+  sizesCsv: z.string().trim().min(1, "Enter at least one size"),
+  active: z.boolean(),
+});
+
+function GarmentForm({
+  garment,
+  onSaved,
+  onError,
+}: {
+  garment: Garment;
+  onSaved: (garment: Garment) => void;
+  onError: (message: string) => void;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<z.infer<typeof garmentSchema>>({
+    resolver: zodResolver(garmentSchema),
+    defaultValues: {
+      name: garment.name,
+      type: garment.type as (typeof GARMENT_TYPES)[number],
+      basePrice: garment.basePrice,
+      sizesCsv: garment.sizes.join(", "),
+      active: garment.active,
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof garmentSchema>) {
+    try {
+      const updated = await apiPatch<Garment>(`/garments/${garment.id}`, {
+        name: values.name,
+        type: values.type,
+        basePrice: values.basePrice,
+        active: values.active,
+        sizes: values.sizesCsv
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      });
+      onSaved(updated);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Failed to update garment");
+    }
+  }
+
+  const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="rounded-2xl border border-neutral-200 bg-white p-6">
+      <h2 className="text-lg font-bold text-deepNavy">Garment details</h2>
+      <div className="mt-4 space-y-4">
+        <div>
+          <label htmlFor="f-name" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+            Name
+          </label>
+          <input
+            id="f-name"
+            type="text"
+            className={fieldClass(Boolean(errors.name))}
+            {...register("name")}
+          />
+          {errors.name && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.name.message}</p>}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="f-type" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+              Type
+            </label>
+            <select id="f-type" className={fieldClass(Boolean(errors.type))} {...register("type")}>
+              {GARMENT_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {formatGarmentType(t)}
+                </option>
+              ))}
+            </select>
+            {errors.type && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.type.message}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="f-basePrice" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+              Base price (DZD)
+            </label>
+            <input
+              id="f-basePrice"
+              type="number"
+              min={0}
+              step={1}
+              className={fieldClass(Boolean(errors.basePrice))}
+              {...register("basePrice")}
+            />
+            {errors.basePrice && (
+              <p className="mt-1.5 text-xs font-medium text-red-600">{errors.basePrice.message}</p>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="f-sizes" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+            Sizes <span className="font-normal text-neutral-400">(comma separated)</span>
+          </label>
+          <input
+            id="f-sizes"
+            type="text"
+            placeholder="S, M, L, XL"
+            className={fieldClass(Boolean(errors.sizesCsv))}
+            {...register("sizesCsv")}
+          />
+          {errors.sizesCsv && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.sizesCsv.message}</p>
+          )}
+        </div>
+
+        <label htmlFor="f-active" className="flex items-center gap-2.5 text-sm font-semibold text-deepNavy">
+          <input
+            id="f-active"
+            type="checkbox"
+            className="h-4 w-4 rounded border-neutral-300 accent-accent"
+            {...register("active")}
+          />
+          Active (available in the shop)
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="mt-6 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isSubmitting ? "Saving..." : "Save Garment"}
+      </button>
+    </form>
+  );
+}
+
+function MockupUploader({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (url: string) => void;
+}) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  async function handleFile(file: File | null) {
+    setUploadError(null);
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Please choose an image file.");
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      setUploadError("File is too large — max 10 MB.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const result = await uploadFile<{ url: string }>("/uploads", file);
+      onChange(result.url);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          handleFile(e.target.files?.[0] ?? null);
+          e.target.value = "";
+        }}
+      />
+
+      {value ? (
+        <div className="flex items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="Mockup preview" className="h-28 w-24 rounded-lg object-cover" />
+          <div className="flex-1">
+            <p className="text-sm font-medium text-deepNavy">Mockup uploaded</p>
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-2 inline-block rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-deepNavy transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+            >
+              {uploading ? "Uploading..." : "Replace"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleFile(e.dataTransfer.files?.[0] ?? null);
+          }}
+          onClick={() => fileInputRef.current?.click()}
+          className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-accent/60 bg-accent/5 p-6 text-center transition-colors hover:border-accent hover:bg-accent/10"
+        >
+          <p className="font-semibold text-deepNavy">{uploading ? "Uploading..." : "Upload mockup"}</p>
+          <p className="text-sm text-neutral-500">Click or drop an image, up to 10 MB.</p>
+        </div>
+      )}
+
+      {uploadError && <p className="mt-2 text-sm font-medium text-red-600">{uploadError}</p>}
+    </div>
+  );
+}
+
+const variantSchema = z.object({
+  colorName: z.string().trim().min(1, "Color name is required"),
+  colorHex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Enter a hex color like #1f2937"),
+  stock: z.string().trim().regex(/^\d+$/, "Enter a whole number 0 or greater"),
+});
+
+function VariantForm({
+  garmentId,
+  initial,
+  onDone,
+  onCancel,
+}: {
+  garmentId: string;
+  initial?: GarmentColorVariant | null;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const [mockupUrl, setMockupUrl] = useState(initial?.mockupImageUrl ?? "");
+  const [printArea, setPrintArea] = useState<PrintArea | null>(initial?.printArea ?? null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<z.infer<typeof variantSchema>>({
+    resolver: zodResolver(variantSchema),
+    defaultValues: {
+      colorName: initial?.colorName ?? "",
+      colorHex: initial?.colorHex ?? "#ffffff",
+      stock: String(initial?.stock ?? 0),
+    },
+  });
+
+  const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
+
+  async function onSubmit(values: z.infer<typeof variantSchema>) {
+    setFormError(null);
+    if (!mockupUrl) {
+      setFormError("Upload a mockup image first.");
+      return;
+    }
+    if (!printArea) {
+      setFormError("Calibrate and save the print area first.");
+      return;
+    }
+    const payload = {
+      colorName: values.colorName,
+      colorHex: values.colorHex,
+      mockupImageUrl: mockupUrl,
+      printArea,
+      stock: Number(values.stock),
+    };
+    try {
+      if (initial) {
+        await apiPatch<GarmentColorVariant>(`/garment-variants/${initial.id}`, payload);
+      } else {
+        await apiPost<GarmentColorVariant>(`/garments/${garmentId}/variants`, payload);
+      }
+      onDone();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Failed to save variant");
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6"
+    >
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-bold text-deepNavy">{initial ? "Edit variant" : "Add variant"}</h3>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent"
+        >
+          Cancel
+        </button>
+      </div>
+
+      {formError && (
+        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {formError}
+        </div>
+      )}
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor={`v-name-${initial?.id ?? "new"}`} className="mb-1.5 block text-sm font-semibold text-deepNavy">
+            Color name
+          </label>
+          <input
+            id={`v-name-${initial?.id ?? "new"}`}
+            type="text"
+            placeholder="Black"
+            className={fieldClass(Boolean(errors.colorName))}
+            {...register("colorName")}
+          />
+          {errors.colorName && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.colorName.message}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor={`v-hex-${initial?.id ?? "new"}`} className="mb-1.5 block text-sm font-semibold text-deepNavy">
+            Color
+          </label>
+          <div className="flex items-center gap-3">
+            <input
+              id={`v-hex-${initial?.id ?? "new"}`}
+              type="color"
+              className="h-11 w-14 cursor-pointer rounded-lg border border-neutral-300 p-1"
+              {...register("colorHex")}
+            />
+            <input
+              type="text"
+              placeholder="#1f2937"
+              className={fieldClass(Boolean(errors.colorHex))}
+              {...register("colorHex")}
+            />
+          </div>
+          {errors.colorHex && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.colorHex.message}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 max-w-xs">
+        <label htmlFor={`v-stock-${initial?.id ?? "new"}`} className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          Stock
+        </label>
+        <input
+          id={`v-stock-${initial?.id ?? "new"}`}
+          type="number"
+          min={0}
+          step={1}
+          className={fieldClass(Boolean(errors.stock))}
+          {...register("stock")}
+        />
+        {errors.stock && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.stock.message}</p>}
+      </div>
+
+      <div className="mt-5">
+        <p className="mb-2 text-sm font-semibold text-deepNavy">Mockup image</p>
+        <MockupUploader value={mockupUrl} onChange={setMockupUrl} />
+      </div>
+
+      {mockupUrl && (
+        <div className="mt-5">
+          <p className="mb-2 text-sm font-semibold text-deepNavy">Print area</p>
+          <PrintAreaCalibrator mockupUrl={mockupUrl} initialPrintArea={printArea} onSave={setPrintArea} />
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="mt-6 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isSubmitting ? "Saving..." : initial ? "Save Variant" : "Add Variant"}
+      </button>
+    </form>
+  );
+}
+
+export default function AdminGarmentDetailPage() {
+  const params = useParams<{ garmentId: string }>();
+  const garmentId = params.garmentId;
+
+  const [garment, setGarment] = useState<Garment | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [editVariant, setEditVariant] = useState<GarmentColorVariant | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiGet<Garment>(`/garments/${garmentId}`)
+      .then((data) => {
+        if (!cancelled) {
+          setGarment(data);
+          setLoading(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load garment");
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [garmentId]);
+
+  async function refresh() {
+    const data = await apiGet<Garment>(`/garments/${garmentId}`);
+    setGarment(data);
+  }
+
+  function showToast(message: string) {
+    setToast(message);
+    setTimeout(() => setToast(null), 2500);
+  }
+
+  async function handleDeleteVariant(variant: GarmentColorVariant) {
+    if (!window.confirm(`Delete variant "${variant.colorName}"? This cannot be undone.`)) return;
+    setActionError(null);
+    try {
+      await apiDelete(`/garment-variants/${variant.id}`);
+      await refresh();
+      showToast("Variant deleted");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to delete variant");
+    }
+  }
+
+  async function handleVariantSaved(message: string) {
+    try {
+      await refresh();
+      setEditVariant(undefined);
+      showToast(message);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to refresh garment");
+    }
+  }
+
+  if (loading) {
+    return <p className="p-8 text-center text-neutral-500">Loading garment...</p>;
+  }
+
+  if (error || !garment) {
+    return (
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Garment not found</h1>
+        <p className="mt-3 text-neutral-600">{error ?? "This garment could not be loaded."}</p>
+        <Link
+          href="/admin/garments"
+          className="mt-6 inline-block rounded-lg border-2 border-deepNavy px-6 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+        >
+          Back to Garments
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div>
+        <Link
+          href="/admin/garments"
+          className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent"
+        >
+          ← Back to Garments
+        </Link>
+      </div>
+
+      <h1 className="mt-3 text-2xl font-bold tracking-tight text-deepNavy">{garment.name}</h1>
+
+      {actionError && (
+        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {actionError}
+        </div>
+      )}
+
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_400px]">
+        <div className="space-y-6">
+          <GarmentForm
+            garment={garment}
+            onSaved={(updated) => {
+              setGarment(updated);
+              showToast("Garment updated");
+            }}
+            onError={setActionError}
+          />
+
+          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-deepNavy">Color Variants</h2>
+              <button
+                type="button"
+                onClick={() => setEditVariant(null)}
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+              >
+                Add Variant
+              </button>
+            </div>
+
+            {garment.variants && garment.variants.length > 0 ? (
+              <ul className="mt-4 divide-y divide-neutral-100">
+                {garment.variants.map((variant) => (
+                  <li key={variant.id} className="flex items-center gap-4 py-3">
+                    <span
+                      className="h-8 w-8 shrink-0 rounded-full border border-neutral-200"
+                      style={{ backgroundColor: variant.colorHex }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-deepNavy">{variant.colorName}</p>
+                      <p className="text-sm text-neutral-500">
+                        Stock {variant.stock} ·{" "}
+                        <span className="font-mono text-neutral-600">{variant.colorHex}</span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditVariant(variant)}
+                      className="text-sm font-semibold text-accent transition-colors hover:text-[#e55b28]"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteVariant(variant)}
+                      className="text-sm font-medium text-neutral-500 transition-colors hover:text-red-600"
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 text-sm text-neutral-500">No color variants yet — add one below.</p>
+            )}
+          </section>
+
+          {editVariant !== undefined && (
+            <VariantForm
+              garmentId={garmentId}
+              key={editVariant?.id ?? "new"}
+              initial={editVariant}
+              onCancel={() => setEditVariant(undefined)}
+              onDone={() => handleVariantSaved(editVariant ? "Variant updated" : "Variant added")}
+            />
+          )}
+        </div>
+      </div>
+
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -24,6 +24,18 @@ export async function listGarments(_req: Request, res: Response, next: NextFunct
   }
 }
 
+export async function adminListGarments(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const garments = await prisma.garment.findMany({
+      include: { variants: true },
+      orderBy: { name: 'asc' },
+    });
+    res.json(garments);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getGarmentById(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const garment = await prisma.garment.findUnique({

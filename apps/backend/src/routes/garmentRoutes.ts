@@ -9,6 +9,7 @@ import {
   createVariant,
   updateVariant,
   deleteVariant,
+  adminListGarments,
 } from '../controllers/garmentController.js';
 
 const router = Router();
@@ -20,10 +21,15 @@ router.patch('/:id', requireAdmin, updateGarment);
 router.delete('/:id', requireAdmin, deleteGarment);
 router.post('/:id/variants', requireAdmin, createVariant);
 
+const adminGarmentRoutes = Router();
+
+adminGarmentRoutes.use(requireAdmin);
+adminGarmentRoutes.get('/', adminListGarments);
+
 const variantRoutes = Router();
 
 variantRoutes.patch('/:variantId', requireAdmin, updateVariant);
 variantRoutes.delete('/:variantId', requireAdmin, deleteVariant);
 
 export default router;
-export { variantRoutes };
+export { adminGarmentRoutes, variantRoutes };
