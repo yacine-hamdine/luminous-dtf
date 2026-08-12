@@ -24,7 +24,10 @@ interface CartState {
   addItem: (item: CartItem) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
+  updateMeters: (id: string, meters: number) => void;
   clear: () => void;
+  _hasHydrated: boolean;
+  setHasHydrated: (value: boolean) => void;
 }
 
 export function getTotalPrice(items: CartItem[]): number {
@@ -40,6 +43,8 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: [],
+      _hasHydrated: false,
+      setHasHydrated: (value) => set({ _hasHydrated: value }),
       addItem: (item) => set((state) => ({ items: [...state.items, item] })),
       removeItem: (id) => set((state) => ({ items: state.items.filter((i) => i.id !== id) })),
       updateQuantity: (id, quantity) =>
@@ -48,11 +53,22 @@ export const useCartStore = create<CartState>()(
             i.id === id ? { ...i, quantity: Math.max(1, Math.floor(quantity)) } : i,
           ),
         })),
+      updateMeters: (id, meters) => {
+        const safe = typeof meters === "number" && Number.isFinite(meters) ? Math.max(0.5, meters) : 0.5;
+        set((state) => ({
+          items: state.items.map((i) =>
+            i.id === id && i.type === "dtf_roll" ? { ...i, meters: safe } : i,
+          ),
+        }));
+      },
       clear: () => set({ items: [] }),
     }),
     {
       name: "cart-storage",
       storage: createJSONStorage(() => localStorage),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     },
   ),
 );
