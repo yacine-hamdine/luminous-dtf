@@ -18,6 +18,17 @@ export async function listDtfRolls(_req: Request, res: Response, next: NextFunct
   }
 }
 
+export async function adminListDtfRolls(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const rolls = await prisma.dTFRoll.findMany({
+      orderBy: { name: 'asc' },
+    });
+    res.json(rolls);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getDtfRollById(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const roll = await prisma.dTFRoll.findUnique({ where: { id: req.params.id } });
@@ -39,8 +50,8 @@ export async function createDtfRoll(req: Request, res: Response, next: NextFunct
       return;
     }
 
-    const { name, widthCm, pricePerMeter, stockMeters } = parsed.data;
-    const roll = await prisma.dTFRoll.create({ data: { name, widthCm, pricePerMeter, stockMeters } });
+    const { name, widthCm, pricePerMeter, stockMeters, active } = parsed.data;
+    const roll = await prisma.dTFRoll.create({ data: { name, widthCm, pricePerMeter, stockMeters, active } });
     res.status(201).json(roll);
   } catch (err) {
     next(err);

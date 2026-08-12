@@ -7,7 +7,10 @@ const dtfRollFields = {
   stockMeters: z.number().nonnegative(),
 };
 
-export const createDtfRollSchema = z.object(dtfRollFields);
+export const createDtfRollSchema = z.object({
+  ...dtfRollFields,
+  active: z.boolean().optional().default(true),
+});
 
 export const updateDtfRollSchema = z.object({ ...dtfRollFields, active: z.boolean() }).partial();
 

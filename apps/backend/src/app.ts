@@ -6,7 +6,7 @@ import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import garmentRoutes, { adminGarmentRoutes, variantRoutes } from './routes/garmentRoutes.js';
-import dtfRollRoutes from './routes/dtfRollRoutes.js';
+import dtfRollRoutes, { adminDtfRollRoutes } from './routes/dtfRollRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import orderRoutes, { adminOrderRoutes } from './routes/orderRoutes.js';
 
@@ -31,8 +31,9 @@ app.use('/api/uploads', uploadRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin/orders', adminOrderRoutes);
 app.use('/api/admin/garments', adminGarmentRoutes);
+app.use('/api/admin/dtf-rolls', adminDtfRollRoutes);
 
-app.use('/api', notFound);
+// app.use('/api', notFound);
 app.use(errorHandler);
 
 export default app;

@@ -6,6 +6,7 @@ import {
   createDtfRoll,
   updateDtfRoll,
   deleteDtfRoll,
+  adminListDtfRolls,
 } from '../controllers/dtfRollController.js';
 
 const router = Router();
@@ -16,4 +17,10 @@ router.post('/', requireAdmin, createDtfRoll);
 router.patch('/:id', requireAdmin, updateDtfRoll);
 router.delete('/:id', requireAdmin, deleteDtfRoll);
 
+const adminDtfRollRoutes = Router();
+
+adminDtfRollRoutes.use(requireAdmin);
+adminDtfRollRoutes.get('/', adminListDtfRolls);
+
 export default router;
+export { adminDtfRollRoutes };
