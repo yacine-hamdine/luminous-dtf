@@ -77,3 +77,45 @@ API listening on port 4000
 [0mGET /api/garments [32m200[0m 202.562 ms - 4771[0m
 [0mGET /api/dtf-rolls [32m200[0m 4.982 ms - 366[0m
 [0mPOST /api/orders [32m201[0m 274.514 ms - 1655[0m
+[0mGET /api/health [32m200[0m 0.605 ms - 15[0m
+SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at parse (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\body-parser\lib\types\json.js:96:19)
+    at C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\body-parser\lib\read.js:128:18
+    at AsyncResource.runInAsyncScope (node:async_hooks:214:14)
+    at invokeCallback (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\raw-body\index.js:238:16)
+    at done (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\raw-body\index.js:227:7)
+    at IncomingMessage.onEnd (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\raw-body\index.js:287:7)
+    at IncomingMessage.emit (node:events:518:28)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  expose: true,
+  statusCode: 400,
+  status: 400,
+  body: '{email:admin@luminous.dz,password:wrongpass}',
+  type: 'entity.parse.failed'
+}
+SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at parse (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\body-parser\lib\types\json.js:96:19)
+    at C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\body-parser\lib\read.js:128:18
+    at AsyncResource.runInAsyncScope (node:async_hooks:214:14)
+    at invokeCallback (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\raw-body\index.js:238:16)
+    at done (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\raw-body\index.js:227:7)
+    at IncomingMessage.onEnd (C:\Users\yacin\OneDrive\Bureau\luminous-dtf\apps\backend\node_modules\raw-body\index.js:287:7)
+    at IncomingMessage.emit (node:events:518:28)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  expose: true,
+  statusCode: 400,
+  status: 400,
+  body: '{email:admin@luminous.dz,password:2GLpIQf4KD5Pmjxs}',
+  type: 'entity.parse.failed'
+}
+[0mGET /api/admin/orders [33m401[0m 0.975 ms - 53[0m
+[0mGET /api/admin/orders [33m401[0m 0.524 ms - 53[0m
+[0mPOST /api/admin/login [33m401[0m 207.672 ms - 37[0m
+[0mPOST /api/admin/login [32m200[0m 127.008 ms - 292[0m
+[0mGET /api/admin/orders [33m401[0m 0.655 ms - 53[0m
+[0mGET /api/admin/orders [32m200[0m 137.770 ms - 6891[0m
+[0mGET /api/admin/orders [33m401[0m 0.804 ms - 36[0m
