@@ -1,21 +1,7 @@
 import Link from "next/link";
-import { apiGet } from "@/lib/api";
-import type { Garment } from "@/types";
-import GarmentCard from "@/components/GarmentCard";
+import FeaturedGarments from "@/components/FeaturedGarments";
 
-async function getFeaturedGarments(): Promise<Garment[]> {
-  try {
-    const garments = await apiGet<Garment[]>("/garments");
-    return Array.isArray(garments) ? garments : [];
-  } catch {
-    return [];
-  }
-}
-
-export default async function HomePage() {
-  const garments = await getFeaturedGarments();
-  const featured = garments.slice(0, 4);
-
+export default function HomePage() {
   return (
     <div>
       <section className="mx-auto flex w-full max-w-7xl flex-col items-center px-5 py-16 text-center sm:py-20">
@@ -37,15 +23,7 @@ export default async function HomePage() {
 
       <section className="mx-auto w-full max-w-7xl px-5 pb-16">
         <h2 className="text-3xl font-bold tracking-tight text-deepNavy">Featured Garments</h2>
-        {featured.length > 0 ? (
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {featured.map((garment) => (
-              <GarmentCard key={garment.id} garment={garment} />
-            ))}
-          </div>
-        ) : (
-          <p className="mt-6 text-neutral-500">Featured garments coming soon.</p>
-        )}
+        <FeaturedGarments />
       </section>
 
       <section className="border-t border-neutral-200 bg-white">

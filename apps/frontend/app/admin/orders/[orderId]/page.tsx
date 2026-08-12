@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiGet, apiPatch } from "@/lib/adminApi";
 import { ORDER_STATUSES, STATUS_LABELS, STATUS_PILL_CLASSES } from "@/lib/orderStatus";
+import { SkeletonBar } from "@/components/Skeleton";
 import type { DesignTransform, Order, OrderItem, OrderStatus } from "@/types";
 
 function formatDate(iso: string): string {
@@ -35,12 +37,14 @@ function GarmentItemCard({ item }: { item: OrderItem }) {
     <article className="rounded-2xl border border-neutral-200 bg-white p-5">
       <div className="flex gap-4">
         {item.previewImageUrl ? (
-          <div className="h-44 w-36 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+          <div className="relative h-44 w-36 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
             {/* design previews may come from R2/CDN hosts not in next/image remotePatterns */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={item.previewImageUrl}
               alt={`${garmentName} preview`}
+              fill
+              sizes="144px"
+              unoptimized
               className="h-full w-full object-cover"
             />
           </div>
@@ -120,6 +124,7 @@ export default function AdminOrderDetailPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -143,7 +148,7 @@ export default function AdminOrderDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [orderId]);
+  }, [orderId, retryKey]);
 
   async function updateStatus(status: OrderStatus) {
     if (!order) return;
@@ -162,20 +167,42 @@ export default function AdminOrderDetailPage() {
   }
 
   if (loading) {
-    return <p className="p-8 text-center text-neutral-500">Loading order...</p>;
+    return (
+      <div className="space-y-6">
+        <div>
+          <SkeletonBar className="h-6 w-40" />
+          <SkeletonBar className="mt-2 h-4 w-64" />
+        </div>
+        <SkeletonBar className="h-48 w-full rounded-2xl" />
+        <SkeletonBar className="h-64 w-full rounded-2xl" />
+      </div>
+    );
   }
 
   if (error || !order) {
     return (
-      <div>
+      <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Order not found</h1>
         <p className="mt-3 text-neutral-600">{error ?? "This order could not be loaded."}</p>
-        <Link
-          href="/admin/orders"
-          className="mt-6 inline-block rounded-lg border-2 border-deepNavy px-6 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
-        >
-          Back to Orders
-        </Link>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setError(null);
+              setRetryKey((k) => k + 1);
+            }}
+            className="rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+          >
+            Try again
+          </button>
+          <Link
+            href="/admin/orders"
+            className="rounded-lg border-2 border-deepNavy px-6 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+          >
+            Back to Orders
+          </Link>
+        </div>
       </div>
     );
   }
@@ -268,15 +295,19 @@ export default function AdminOrderDetailPage() {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          {order.items?.map((item) =>
-            item.type === "garment" ? (
-              <GarmentItemCard key={item.id} item={item} />
-            ) : (
-              <RollItemCard key={item.id} item={item} />
-            ),
-          )}
-        </div>
+        {order.items && order.items.length > 0 ? (
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+            {order.items.map((item) =>
+              item.type === "garment" ? (
+                <GarmentItemCard key={item.id} item={item} />
+              ) : (
+                <RollItemCard key={item.id} item={item} />
+              ),
+            )}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-neutral-500">No items recorded for this order.</p>
+        )}
 
         <div className="mt-6 flex justify-between border-t border-neutral-200 pt-4">
           <span className="font-medium text-deepNavy">Total</span>

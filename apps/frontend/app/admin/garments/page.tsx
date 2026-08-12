@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiGet, apiPatch } from "@/lib/adminApi";
 import { formatGarmentType } from "@/lib/garmentTypes";
+import { SkeletonTable } from "@/components/Skeleton";
+import { EmptyState, ErrorBanner } from "@/components/StateUI";
 import type { Garment } from "@/types";
 
 export default function AdminGarmentsPage() {
   const [garments, setGarments] = useState<Garment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export default function AdminGarmentsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retryKey]);
 
   async function toggleActive(garment: Garment) {
     setTogglingId(garment.id);
@@ -61,16 +64,32 @@ export default function AdminGarmentsPage() {
       </div>
 
       {error && (
-        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {error}
-        </div>
+        <ErrorBanner
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            setError(null);
+            setRetryKey((k) => k + 1);
+          }}
+        />
       )}
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
         {loading ? (
-          <p className="p-8 text-center text-neutral-500">Loading garments...</p>
+          <SkeletonTable rows={6} />
         ) : garments.length === 0 ? (
-          <p className="p-8 text-center text-neutral-500">No garments found.</p>
+          <EmptyState
+            title="No garments yet"
+            description="Add your first garment to start selling on the storefront."
+            action={
+              <Link
+                href="/admin/garments/new"
+                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+              >
+                Add Garment
+              </Link>
+            }
+          />
         ) : (
           <table className="min-w-full text-left text-sm">
             <thead>

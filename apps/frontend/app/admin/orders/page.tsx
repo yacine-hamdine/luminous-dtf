@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiGet } from "@/lib/adminApi";
 import { STATUS_PILL_CLASSES, STATUS_LABELS } from "@/lib/orderStatus";
+import { SkeletonTable } from "@/components/Skeleton";
+import { EmptyState, ErrorBanner } from "@/components/StateUI";
 import type { Order, OrderStatus } from "@/types";
 
 const STATUS_FILTERS: ("all" | OrderStatus)[] = [
@@ -34,6 +36,7 @@ export default function AdminOrdersPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +62,7 @@ export default function AdminOrdersPage() {
     return () => {
       cancelled = true;
     };
-  }, [status, page]);
+  }, [status, page, retryKey]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -106,16 +109,24 @@ export default function AdminOrdersPage() {
       </div>
 
       {error && (
-        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {error}
-        </div>
+        <ErrorBanner
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            setError(null);
+            setRetryKey((k) => k + 1);
+          }}
+        />
       )}
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
         {loading ? (
-          <p className="p-8 text-center text-neutral-500">Loading orders...</p>
+          <SkeletonTable rows={8} />
         ) : orders.length === 0 ? (
-          <p className="p-8 text-center text-neutral-500">No orders found.</p>
+          <EmptyState
+            title="No orders found"
+            description="Orders placed by customers will appear here."
+          />
         ) : (
           <table className="min-w-full text-left text-sm">
             <thead>

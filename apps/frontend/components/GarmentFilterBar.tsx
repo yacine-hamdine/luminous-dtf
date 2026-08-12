@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Garment } from "@/types";
 import GarmentCard from "@/components/GarmentCard";
+import { EmptyState } from "@/components/StateUI";
 
 const TYPE_LABELS: Record<string, string> = {
   "t-shirt": "T-Shirts",
@@ -53,7 +54,11 @@ export default function GarmentFilterBar({ garments }: { garments: Garment[] }) 
           ))}
         </div>
       ) : (
-        <p className="mt-6 text-neutral-500">No garments in this category.</p>
+        <EmptyState
+          title={`No ${active === "all" ? "garments" : `${formatTypeLabel(active).toLowerCase()}`} here yet`}
+          description="Try another category, or check back soon."
+          className="py-12"
+        />
       )}
     </div>
   );

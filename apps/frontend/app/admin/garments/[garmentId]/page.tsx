@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -10,6 +11,8 @@ import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/adminApi";
 import { uploadFile } from "@/lib/api";
 import { formatGarmentType, GARMENT_TYPES } from "@/lib/garmentTypes";
 import PrintAreaCalibrator from "@/components/admin/PrintAreaCalibrator";
+import { SkeletonBar } from "@/components/Skeleton";
+import { EmptyState } from "@/components/StateUI";
 import type { Garment, GarmentColorVariant, PrintArea } from "@/types";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -206,8 +209,9 @@ function MockupUploader({
 
       {value ? (
         <div className="flex items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="Mockup preview" className="h-28 w-24 rounded-lg object-cover" />
+          <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-lg">
+            <Image src={value} alt="Mockup preview" fill sizes="96px" unoptimized className="object-cover" />
+          </div>
           <div className="flex-1">
             <p className="text-sm font-medium text-deepNavy">Mockup uploaded</p>
             <button
@@ -416,6 +420,7 @@ export default function AdminGarmentDetailPage() {
   const [garment, setGarment] = useState<Garment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [editVariant, setEditVariant] = useState<GarmentColorVariant | null | undefined>(undefined);
@@ -439,7 +444,7 @@ export default function AdminGarmentDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [garmentId]);
+  }, [garmentId, retryKey]);
 
   async function refresh() {
     const data = await apiGet<Garment>(`/garments/${garmentId}`);
@@ -474,20 +479,47 @@ export default function AdminGarmentDetailPage() {
   }
 
   if (loading) {
-    return <p className="p-8 text-center text-neutral-500">Loading garment...</p>;
+    return (
+      <div className="space-y-6">
+        <div>
+          <SkeletonBar className="h-6 w-40" />
+          <SkeletonBar className="mt-2 h-4 w-64" />
+        </div>
+        <div className="grid items-start gap-6 xl:grid-cols-[1fr_400px]">
+          <div className="space-y-6">
+            <SkeletonBar className="h-96 w-full rounded-2xl" />
+            <SkeletonBar className="h-64 w-full rounded-2xl" />
+          </div>
+          <SkeletonBar className="hidden h-96 rounded-2xl xl:block" />
+        </div>
+      </div>
+    );
   }
 
   if (error || !garment) {
     return (
-      <div>
+      <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Garment not found</h1>
         <p className="mt-3 text-neutral-600">{error ?? "This garment could not be loaded."}</p>
-        <Link
-          href="/admin/garments"
-          className="mt-6 inline-block rounded-lg border-2 border-deepNavy px-6 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
-        >
-          Back to Garments
-        </Link>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setError(null);
+              setRetryKey((k) => k + 1);
+            }}
+            className="rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+          >
+            Try again
+          </button>
+          <Link
+            href="/admin/garments"
+            className="rounded-lg border-2 border-deepNavy px-6 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+          >
+            Back to Garments
+          </Link>
+        </div>
       </div>
     );
   }
@@ -567,7 +599,11 @@ export default function AdminGarmentDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-sm text-neutral-500">No color variants yet — add one below.</p>
+              <EmptyState
+                title="No color variants yet"
+                description="Add a color variant with a mockup and print area."
+                className="py-10"
+              />
             )}
           </section>
 

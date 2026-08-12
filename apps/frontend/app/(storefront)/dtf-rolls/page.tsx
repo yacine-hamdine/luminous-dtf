@@ -1,14 +1,13 @@
 import { apiGet } from "@/lib/api";
 import type { DTFRoll } from "@/types";
 import DTFRollGrid from "@/components/DTFRollGrid";
+import { EmptyState } from "@/components/StateUI";
+
+export const dynamic = "force-dynamic";
 
 async function getDtfRolls(): Promise<DTFRoll[]> {
-  try {
-    const rolls = await apiGet<DTFRoll[]>("/dtf-rolls");
-    return Array.isArray(rolls) ? rolls : [];
-  } catch {
-    return [];
-  }
+  const rolls = await apiGet<DTFRoll[]>("/dtf-rolls");
+  return Array.isArray(rolls) ? rolls : [];
 }
 
 export default async function DtfRollsPage() {
@@ -23,7 +22,10 @@ export default async function DtfRollsPage() {
         {rolls.length > 0 ? (
           <DTFRollGrid rolls={rolls} />
         ) : (
-          <p className="text-neutral-500">Couldn&apos;t load DTF rolls right now. Please try again later.</p>
+          <EmptyState
+            title="No DTF rolls yet"
+            description="Film rolls will appear here as soon as they're in stock."
+          />
         )}
       </div>
     </div>

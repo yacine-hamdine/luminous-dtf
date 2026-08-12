@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getTotalPrice, useCartStore } from "@/store/cart";
+import { SkeletonBar, SkeletonList } from "@/components/Skeleton";
+import { EmptyState } from "@/components/StateUI";
 
 function MetersInput({
   item,
@@ -34,20 +36,33 @@ export default function CartPage() {
   const total = useMemo(() => getTotalPrice(items), [items]);
 
   if (!hasHydrated) {
-    return null;
+    return (
+      <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:py-14">
+        <SkeletonBar className="h-9 w-48" />
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+          <SkeletonList count={2} />
+          <SkeletonBar className="h-64 rounded-2xl" />
+        </div>
+      </div>
+    );
   }
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-5 py-20 text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-deepNavy">Your Cart</h1>
-        <p className="mt-4 text-lg text-neutral-600">Your cart is empty.</p>
-        <Link
-          href="/shop"
-          className="mt-8 inline-block rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28]"
-        >
-          Continue Shopping
-        </Link>
+      <div className="mx-auto w-full max-w-7xl px-5 py-20">
+        <h1 className="text-center text-3xl font-bold tracking-tight text-deepNavy">Your Cart</h1>
+        <EmptyState
+          title="Your cart is empty"
+          description="Browse the shop and add a garment or DTF roll to get started."
+          action={
+            <Link
+              href="/shop"
+              className="rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28]"
+            >
+              Continue Shopping
+            </Link>
+          }
+        />
       </div>
     );
   }

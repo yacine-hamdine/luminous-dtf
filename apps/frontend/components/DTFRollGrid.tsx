@@ -2,10 +2,17 @@
 
 import type { DTFRoll } from "@/types";
 import DTFRollCard from "@/components/DTFRollCard";
+import { EmptyState } from "@/components/StateUI";
 
 export default function DTFRollGrid({ rolls }: { rolls: DTFRoll[] }) {
   if (rolls.length === 0) {
-    return <p className="text-neutral-500">No DTF rolls available right now.</p>;
+    return (
+      <EmptyState
+        title="No DTF rolls available right now"
+        description="Film rolls will be back in stock soon."
+        className="py-12"
+      />
+    );
   }
 
   return (

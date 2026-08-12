@@ -40,6 +40,8 @@ export default function CustomizationStudio({
   const addItem = useCartStore((state) => state.addItem);
 
   const [mockup, setMockup] = useState<HTMLImageElement | null>(null);
+  const [mockupError, setMockupError] = useState(false);
+  const [mockupRetryKey, setMockupRetryKey] = useState(0);
   const [designFile, setDesignFile] = useState<File | null>(null);
   const [designImg, setDesignImg] = useState<HTMLImageElement | null>(null);
   const [dpi, setDpi] = useState<number | null>(null);
@@ -70,10 +72,12 @@ export default function CustomizationStudio({
     image.crossOrigin = "anonymous";
     image.src = variant.mockupImageUrl;
     image.onload = () => setMockup(image);
+    image.onerror = () => setMockupError(true);
     return () => {
       image.onload = null;
+      image.onerror = null;
     };
-  }, [variant.mockupImageUrl]);
+  }, [variant.mockupImageUrl, mockupRetryKey]);
 
   const resetObjectUrl = useCallback(() => {
     if (objectUrlRef.current) {
@@ -239,7 +243,13 @@ export default function CustomizationStudio({
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
       <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
         {mockup ? (
-          <Stage ref={stageRef} width={stageWidth} height={stageHeight} className="block w-full">
+          <Stage
+            ref={stageRef}
+            width={stageWidth}
+            height={stageHeight}
+            pixelRatio={Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2)}
+            className="block w-full"
+          >
             <Layer>
               <KonvaImage image={mockup} width={stageWidth} height={stageHeight} />
               <Rect
@@ -268,8 +278,22 @@ export default function CustomizationStudio({
               )}
             </Layer>
           </Stage>
+        ) : mockupError ? (
+          <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-4 px-6 text-center">
+            <p className="text-neutral-500">Couldn&apos;t load the mockup image.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setMockupError(false);
+                setMockupRetryKey((k) => k + 1);
+              }}
+              className="rounded-lg border-2 border-deepNavy px-5 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+            >
+              Try again
+            </button>
+          </div>
         ) : (
-          <div className="flex aspect-[4/5] w-full items-center justify-center text-neutral-400">
+          <div className="flex aspect-[4/5] w-full animate-pulse items-center justify-center bg-neutral-100 text-sm text-neutral-400">
             Loading mockup…
           </div>
         )}

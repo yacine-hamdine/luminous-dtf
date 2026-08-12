@@ -5,6 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/adminApi";
+import { SkeletonTable } from "@/components/Skeleton";
+import { EmptyState, ErrorBanner } from "@/components/StateUI";
 import type { DTFRoll } from "@/types";
 
 const rollSchema = z.object({
@@ -74,18 +76,12 @@ function RollForm({
           Cancel
         </button>
       </div>
-
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="f-name" className="mb-1.5 block text-sm font-semibold text-deepNavy">
             Name
           </label>
-          <input
-            id="f-name"
-            type="text"
-            className={errors.name ? `${inputClass} ${errorClass}` : inputClass}
-            {...register("name")}
-          />
+          <input id="f-name" type="text" className={fieldClass(Boolean(errors.name))} {...register("name")} />
           {errors.name && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.name.message}</p>}
         </div>
 
@@ -93,14 +89,7 @@ function RollForm({
           <label htmlFor="f-width" className="mb-1.5 block text-sm font-semibold text-deepNavy">
             Width (cm)
           </label>
-          <input
-            id="f-width"
-            type="number"
-            min={1}
-            step={1}
-            className={errors.widthCm ? `${inputClass} ${errorClass}` : inputClass}
-            {...register("widthCm")}
-          />
+          <input id="f-width" type="number" min={1} step={1} className={fieldClass(Boolean(errors.widthCm))} {...register("widthCm")} />
           {errors.widthCm && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.widthCm.message}</p>}
         </div>
 
@@ -108,14 +97,7 @@ function RollForm({
           <label htmlFor="f-price" className="mb-1.5 block text-sm font-semibold text-deepNavy">
             Price per meter (DZD)
           </label>
-          <input
-            id="f-price"
-            type="number"
-            min={0}
-            step={1}
-            className={errors.pricePerMeter ? `${inputClass} ${errorClass}` : inputClass}
-            {...register("pricePerMeter")}
-          />
+          <input id="f-price" type="number" min={0} step={1} className={fieldClass(Boolean(errors.pricePerMeter))} {...register("pricePerMeter")} />
           {errors.pricePerMeter && (
             <p className="mt-1.5 text-xs font-medium text-red-600">{errors.pricePerMeter.message}</p>
           )}
@@ -125,14 +107,7 @@ function RollForm({
           <label htmlFor="f-stock" className="mb-1.5 block text-sm font-semibold text-deepNavy">
             Stock (meters)
           </label>
-          <input
-            id="f-stock"
-            type="number"
-            min={0}
-            step={0.5}
-            className={errors.stockMeters ? `${inputClass} ${errorClass}` : inputClass}
-            {...register("stockMeters")}
-          />
+          <input id="f-stock" type="number" min={0} step={0.5} className={fieldClass(Boolean(errors.stockMeters))} {...register("stockMeters")} />
           {errors.stockMeters && (
             <p className="mt-1.5 text-xs font-medium text-red-600">{errors.stockMeters.message}</p>
           )}
@@ -173,6 +148,7 @@ export default function AdminDtfRollsPage() {
   const [rolls, setRolls] = useState<DTFRoll[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [editingRoll, setEditingRoll] = useState<DTFRoll | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -196,7 +172,7 @@ export default function AdminDtfRollsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retryKey]);
 
   async function refresh() {
     const data = await apiGet<DTFRoll[]>("/admin/dtf-rolls");
@@ -258,9 +234,14 @@ export default function AdminDtfRollsPage() {
       </div>
 
       {error && (
-        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {error}
-        </div>
+        <ErrorBanner
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            setError(null);
+            setRetryKey((k) => k + 1);
+          }}
+        />
       )}
 
       {editingRoll && (
@@ -276,9 +257,12 @@ export default function AdminDtfRollsPage() {
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
         {loading ? (
-          <p className="p-8 text-center text-neutral-500">Loading rolls...</p>
+          <SkeletonTable rows={6} />
         ) : rolls.length === 0 ? (
-          <p className="p-8 text-center text-neutral-500">No rolls found.</p>
+          <EmptyState
+            title="No DTF rolls yet"
+            description="Add film rolls by the meter to sell on the storefront."
+          />
         ) : (
           <table className="min-w-full text-left text-sm">
             <thead>

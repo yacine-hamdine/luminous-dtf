@@ -1,14 +1,13 @@
 import { apiGet } from "@/lib/api";
 import type { Garment } from "@/types";
 import GarmentFilterBar from "@/components/GarmentFilterBar";
+import { EmptyState } from "@/components/StateUI";
+
+export const dynamic = "force-dynamic";
 
 async function getGarments(): Promise<Garment[]> {
-  try {
-    const garments = await apiGet<Garment[]>("/garments");
-    return Array.isArray(garments) ? garments : [];
-  } catch {
-    return [];
-  }
+  const garments = await apiGet<Garment[]>("/garments");
+  return Array.isArray(garments) ? garments : [];
 }
 
 export default async function ShopPage() {
@@ -23,7 +22,10 @@ export default async function ShopPage() {
         {garments.length > 0 ? (
           <GarmentFilterBar garments={garments} />
         ) : (
-          <p className="text-neutral-500">Couldn&apos;t load the shop right now. Please try again later.</p>
+          <EmptyState
+            title="No garments yet"
+            description="Products will appear here soon — check back later."
+          />
         )}
       </div>
     </div>

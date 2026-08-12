@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
 import type { Garment } from "@/types";
 import GarmentVariantSelector from "@/components/GarmentVariantSelector";
+import RetryButton from "@/components/RetryButton";
 
 export default async function GarmentPage({
   params,
@@ -23,12 +24,15 @@ export default async function GarmentPage({
       <div className="mx-auto w-full max-w-7xl px-5 py-20 text-center">
         <h1 className="text-2xl font-bold text-deepNavy">Couldn&apos;t load this garment</h1>
         <p className="mt-2 text-neutral-600">Please try again later.</p>
-        <Link
-          href="/shop"
-          className="mt-6 inline-block rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
-        >
-          Back to shop
-        </Link>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <RetryButton />
+          <Link
+            href="/shop"
+            className="rounded-lg border-2 border-deepNavy px-6 py-3 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+          >
+            Back to shop
+          </Link>
+        </div>
       </div>
     );
   }
