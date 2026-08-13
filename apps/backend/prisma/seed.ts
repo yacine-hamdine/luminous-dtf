@@ -65,6 +65,30 @@ const GARMENTS: {
   },
 ];
 
+const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL ?? '';
+
+const MOCKUPS: Record<string, string> = {
+  'Classic T-Shirt|Black': `${R2_PUBLIC_URL}/uploads/2465bbdb-323b-4c13-83bd-193aaf76e2a8-classic-t-shirt-black.png`,
+  'Classic T-Shirt|White': `${R2_PUBLIC_URL}/uploads/5ab9d276-1697-44a1-bef5-1e22fd540f80-classic-t-shirt-white.png`,
+  'Classic T-Shirt|Navy': `${R2_PUBLIC_URL}/uploads/f1c3d9e6-1f83-4f2f-af3f-5a9ba643abef-classic-t-shirt-navy.png`,
+  'Oversized Hoodie|Black': `${R2_PUBLIC_URL}/uploads/1df83158-f000-428e-92fb-50a337a54345-oversized-hoodie-black.png`,
+  'Oversized Hoodie|Grey': `${R2_PUBLIC_URL}/uploads/a42bdcaa-8dc0-4fca-bcc8-646d8bee9aec-oversized-hoodie-grey.png`,
+  'Oversized Hoodie|Sage': `${R2_PUBLIC_URL}/uploads/91deb8a7-d9f8-4389-a32b-d7bb15308a7f-oversized-hoodie-sage.png`,
+  'Tank Top|White': `${R2_PUBLIC_URL}/uploads/80a05783-d327-437e-816d-5aa1ea309a05-tank-top-white.png`,
+  'Tank Top|Black': `${R2_PUBLIC_URL}/uploads/f03d0191-5fbc-4187-83e8-8b8d76d5d7e2-tank-top-black.png`,
+  'Long Sleeve|Black': `${R2_PUBLIC_URL}/uploads/e283d4eb-3cb0-450f-838c-df368a02ccf1-long-sleeve-black.png`,
+  'Long Sleeve|Bordeaux': `${R2_PUBLIC_URL}/uploads/dae19bb9-194f-4fab-850e-a41b9c0a7465-long-sleeve-bordeaux.png`,
+  'Polo Shirt|Navy': `${R2_PUBLIC_URL}/uploads/017e339a-40d9-4e52-ad2e-aa42f5741021-polo-shirt-navy.png`,
+  'Polo Shirt|Red': `${R2_PUBLIC_URL}/uploads/9fbb0b92-f8bf-487d-a901-fe93e719935c-polo-shirt-red.png`,
+  'Polo Shirt|White': `${R2_PUBLIC_URL}/uploads/a865270d-b036-4d33-a44d-7b09bf76658a-polo-shirt-white.png`,
+};
+
+function mockupUrl(garmentName: string, colorName: string): string {
+  const url = MOCKUPS[`${garmentName}|${colorName}`];
+  if (!url) throw new Error(`No mockup URL for ${garmentName} / ${colorName}`);
+  return url;
+}
+
 const ROLLS: { name: string; widthCm: number; pricePerMeter: number; stockMeters: number }[] = [
   { name: 'A4 Film Roll', widthCm: 30, pricePerMeter: 500, stockMeters: 25 },
   { name: 'A3 Film Roll', widthCm: 43, pricePerMeter: 750, stockMeters: 15 },
@@ -108,7 +132,7 @@ async function seedGarments(): Promise<void> {
         create: garment.variants.map((v) => ({
           colorName: v.colorName,
           colorHex: v.colorHex,
-          mockupImageUrl: `https://placehold.co/600x800?text=${garment.name.replace(/ /g, '+')}`,
+          mockupImageUrl: mockupUrl(garment.name, v.colorName),
           printArea: { x: 150, y: 200, width: 300, height: 350 },
           stock: v.stock,
         })),

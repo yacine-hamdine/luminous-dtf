@@ -14,10 +14,7 @@ function r2RemotePatterns(): { protocol: "https"; hostname: string; pathname: st
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "placehold.co" },
-      ...r2RemotePatterns(),
-    ],
+    remotePatterns: [...r2RemotePatterns()],
   },
 };
 

@@ -43,7 +43,9 @@ Note: root `README.md` and `.gitignore` are UTF-16 encoded — Read/Edit tools t
 - Key libs: zustand cart (`store/cart.ts`), react-konva customization studio (`components/CustomizationStudio.tsx`), zod + react-hook-form.
 - API calls go through `lib/api.ts`; backend base URL from `NEXT_PUBLIC_API_URL` (fallback `http://localhost:4000/api`).
 - Admin calls go through `lib/adminApi.ts`, which attaches the JWT from `lib/adminAuth.ts` (localStorage key `admin-token`) and hard-redirects to `/admin/login` on 401.
-- `next.config.ts` `images.remotePatterns` only allows `placehold.co` — R2-hosted images will be rejected by `next/image` until the R2 public domain is added.
+- `next.config.ts` `images.remotePatterns` is derived from `NEXT_PUBLIC_R2_PUBLIC_URL` (via `r2RemotePatterns()`) so R2-hosted mockups pass through `next/image`; the old `placehold.co` entry was removed after real R2 mockups replaced seeded placeholders.
+- **R2 uploads**: backend uploads to the bucket named by `R2_BUCKET`; `R2_ENDPOINT` must be the **account root** S3 endpoint (do NOT append `/bucket` — `forcePathStyle: true` adds it, and a doubled path stores objects under a bogus `luminous-dtf/` prefix that 404s on the public URL). The R2 public bucket requires a CORS rule (dashboard) allowing the storefront origin or Konva canvases (`crossOrigin="anonymous"` + `stage.toDataURL()`) will fail.
+- Admin `app/admin/layout.tsx` gates the unauth redirect on a `useSyncExternalStore` hydration flag — do not redirect on the server snapshot or authenticated hard reloads bounce to `/admin/login`.
 - Route groups: `(storefront)/` (home, shop, cart, checkout, order-confirmation) and `admin/` (client-side protected).
 
 ## Design

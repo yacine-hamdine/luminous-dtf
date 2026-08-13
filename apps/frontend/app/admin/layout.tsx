@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useSyncExternalStore } from "react";
 import { clearToken, isAuthenticated } from "@/lib/adminAuth";
 
 const NAV_ITEMS = [
@@ -18,16 +17,20 @@ function subscribe(callback: () => void): () => void {
   return () => window.removeEventListener("storage", callback);
 }
 
+function subscribeHydration(): () => void {
+  return () => {};
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const authed = useSyncExternalStore(subscribe, isAuthenticated, () => false);
-
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
   useEffect(() => {
-    if (!authed) {
+    if (hydrated && !authed) {
       router.replace("/admin/login");
     }
-  }, [authed, router]);
+  }, [hydrated, authed, router]);
 
   if (pathname === "/admin/login") {
     return children;
