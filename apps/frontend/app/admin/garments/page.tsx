@@ -6,6 +6,9 @@ import { apiGet, apiPatch } from "@/lib/adminApi";
 import { formatGarmentType } from "@/lib/garmentTypes";
 import { SkeletonTable } from "@/components/Skeleton";
 import { EmptyState, ErrorBanner } from "@/components/StateUI";
+import { AdminPageHeader, AdminStat } from "@/components/admin/AdminUI";
+import Icon from "@/components/Icon";
+import { formatAmount } from "@/lib/format";
 import type { Garment } from "@/types";
 
 export default function AdminGarmentsPage() {
@@ -14,6 +17,13 @@ export default function AdminGarmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  const liveCount = garments.filter((g) => g.active).length;
+  const variantCount = garments.reduce((sum, g) => sum + (g.variants?.length ?? 0), 0);
+  const outOfStockCount = garments.reduce(
+    (sum, g) => sum + (g.variants ?? []).filter((v) => v.stock <= 0).length,
+    0,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -55,14 +65,30 @@ export default function AdminGarmentsPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Garments</h1>
-        <Link
-          href="/admin/garments/new"
-          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
-        >
-          Add Garment
-        </Link>
+      <AdminPageHeader
+        eyebrow="Catalog management"
+        title="Garments"
+        description="Manage the blanks customers can print on."
+        action={
+          <Link
+            href="/admin/garments/new"
+            className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold inline-flex items-center gap-2 rounded-lg px-5 py-3 shadow-sm transition-colors"
+          >
+            <Icon name="plus" size={18} />
+            Add Garment
+          </Link>
+        }
+      />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <AdminStat label="Garments live" value={liveCount} icon="inventory" />
+        <AdminStat label="Colour variants" value={variantCount} icon="layers" />
+        <AdminStat
+          label="Out of stock"
+          value={outOfStockCount}
+          icon="warning"
+          tone={outOfStockCount > 0 ? "alert" : "default"}
+        />
       </div>
 
       {error && (
@@ -76,7 +102,7 @@ export default function AdminGarmentsPage() {
         />
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
+      <div className="bg-surface-container-lowest mt-6 overflow-x-auto rounded-xl shadow-sm">
         {loading ? (
           <SkeletonTable rows={6} />
         ) : garments.length === 0 ? (
@@ -86,32 +112,32 @@ export default function AdminGarmentsPage() {
             action={
               <Link
                 href="/admin/garments/new"
-                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+                className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold inline-flex items-center gap-2 rounded-lg px-5 py-3 shadow-sm transition-colors"
               >
                 Add Garment
               </Link>
             }
           />
         ) : (
-          <table className="min-w-full text-left text-sm">
+          <table className="min-w-full text-left">
             <thead>
-              <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                <th className="px-4 py-3 font-semibold">Name</th>
-                <th className="px-4 py-3 font-semibold">Type</th>
-                <th className="px-4 py-3 font-semibold">Base price</th>
-                <th className="px-4 py-3 font-semibold">Variants</th>
-                <th className="px-4 py-3 font-semibold">Active</th>
-                <th className="px-4 py-3 font-semibold text-right">Action</th>
+              <tr className="bg-surface-container text-label-sm text-on-surface-variant uppercase tracking-wide">
+                <th className="px-5 py-4 font-semibold">Name</th>
+                <th className="px-5 py-4 font-semibold">Type</th>
+                <th className="px-5 py-4 font-semibold">Base price</th>
+                <th className="px-5 py-4 font-semibold">Variants</th>
+                <th className="px-5 py-4 font-semibold">Active</th>
+                <th className="px-5 py-4 text-right font-semibold">Action</th>
               </tr>
             </thead>
             <tbody>
               {garments.map((garment) => (
-                <tr key={garment.id} className="border-b border-neutral-100 last:border-b-0">
-                  <td className="px-4 py-3 font-medium text-deepNavy">{garment.name}</td>
-                  <td className="px-4 py-3 text-neutral-600">{formatGarmentType(garment.type)}</td>
-                  <td className="px-4 py-3 text-neutral-600">{garment.basePrice} DZD</td>
-                  <td className="px-4 py-3 text-neutral-600">{garment.variants?.length ?? 0}</td>
-                  <td className="px-4 py-3">
+                <tr key={garment.id} className="hover:bg-surface-container/50 transition-colors">
+                  <td className="text-body-md text-on-surface px-5 py-4 font-medium">{garment.name}</td>
+                  <td className="text-body-md text-on-surface-variant px-5 py-4">{formatGarmentType(garment.type)}</td>
+                  <td className="text-body-md text-on-surface-variant px-5 py-4">{formatAmount(garment.basePrice)} DZD</td>
+                  <td className="text-body-md text-on-surface-variant px-5 py-4">{garment.variants?.length ?? 0}</td>
+                  <td className="px-5 py-4">
                     <button
                       type="button"
                       role="switch"
@@ -120,8 +146,8 @@ export default function AdminGarmentsPage() {
                       onClick={() => toggleActive(garment)}
                       className={
                         garment.active
-                          ? "relative h-6 w-11 rounded-full bg-emerald-500 transition-colors disabled:opacity-50"
-                          : "relative h-6 w-11 rounded-full bg-neutral-300 transition-colors disabled:opacity-50"
+                          ? "relative h-6 w-11 rounded-full bg-primary transition-colors disabled:opacity-50"
+                          : "relative h-6 w-11 rounded-full bg-surface-container-highest transition-colors disabled:opacity-50"
                       }
                     >
                       <span
@@ -133,10 +159,10 @@ export default function AdminGarmentsPage() {
                       />
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-5 py-4 text-right">
                     <Link
                       href={`/admin/garments/${garment.id}`}
-                      className="font-semibold text-accent transition-colors hover:text-[#e55b28]"
+                      className="text-label-bold text-primary hover:text-surface-tint transition-colors"
                     >
                       Edit
                     </Link>

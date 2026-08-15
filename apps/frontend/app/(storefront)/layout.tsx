@@ -3,9 +3,10 @@ import Footer from "@/components/Footer";
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-neutral-900">
+    <div className="bg-background text-on-background flex min-h-screen flex-col">
       <Header />
-      <main className="flex-1">{children}</main>
+      {/* pt-20 clears the fixed 80px header. */}
+      <main className="flex-1 pt-20">{children}</main>
       <Footer />
     </div>
   );

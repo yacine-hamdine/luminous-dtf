@@ -52,10 +52,10 @@ function GarmentItemCard({ item }: { item: OrderItem }) {
   const size = item.size;
 
   return (
-    <article className="rounded-2xl border border-neutral-200 bg-white p-5">
+    <article className="rounded-2xl border border-outline-variant/40 bg-white p-5">
       <div className="flex gap-4">
         {item.previewImageUrl ? (
-          <div className="relative h-44 w-36 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+          <div className="relative h-44 w-36 shrink-0 overflow-hidden rounded-xl bg-surface-container">
             {/* design previews may come from R2/CDN hosts not in next/image remotePatterns */}
             <Image
               src={item.previewImageUrl}
@@ -67,18 +67,18 @@ function GarmentItemCard({ item }: { item: OrderItem }) {
             />
           </div>
         ) : (
-          <div className="flex h-44 w-36 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-xs text-neutral-400">
+          <div className="flex h-44 w-36 shrink-0 items-center justify-center rounded-xl bg-surface-container text-xs text-neutral-400">
             No preview
           </div>
         )}
 
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-deepNavy">{garmentName}</p>
-          <p className="mt-0.5 text-sm text-neutral-600">
+          <p className="truncate font-semibold text-on-surface">{garmentName}</p>
+          <p className="mt-0.5 text-sm text-on-surface-variant">
             {color ?? "–"} · Size {size ?? "–"}
           </p>
-          <p className="mt-1 text-sm text-neutral-600">× {item.quantity}</p>
-          <p className="mt-3 font-semibold text-deepNavy">{item.quantity * item.unitPrice} DZD</p>
+          <p className="mt-1 text-sm text-on-surface-variant">× {item.quantity}</p>
+          <p className="mt-3 font-semibold text-on-surface">{item.quantity * item.unitPrice} DZD</p>
         </div>
       </div>
 
@@ -89,20 +89,20 @@ function GarmentItemCard({ item }: { item: OrderItem }) {
             download
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg border-2 border-deepNavy px-4 py-2 font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+            className="rounded-lg border-2 border-deepNavy px-4 py-2 font-semibold text-on-surface transition-colors hover:bg-deepNavy hover:text-white"
           >
             Download Original
           </a>
         )}
         <details className="text-sm">
-          <summary className="cursor-pointer font-medium text-neutral-600 transition-colors hover:text-accent">
+          <summary className="cursor-pointer font-medium text-on-surface-variant transition-colors hover:text-primary">
             Design transform
           </summary>
-          <dl className="mt-2 rounded-lg bg-neutral-50 px-3 py-2">
+          <dl className="mt-2 rounded-lg bg-surface-container px-3 py-2">
             {transformRows(item.designTransform).map((row) => (
               <div key={row.label} className="flex justify-between gap-6 py-0.5">
-                <dt className="text-neutral-500">{row.label}</dt>
-                <dd className="font-mono text-xs text-deepNavy">
+                <dt className="text-on-surface-variant">{row.label}</dt>
+                <dd className="font-mono text-xs text-on-surface">
                   {typeof row.value === "number" ? row.value : "–"}
                 </dd>
               </div>
@@ -118,17 +118,17 @@ function RollItemCard({ item }: { item: OrderItem }) {
   const meters = item.meters ?? 0;
   const total = Math.round(meters * item.unitPrice);
   return (
-    <article className="rounded-2xl border border-neutral-200 bg-white p-5">
-      <p className="truncate font-semibold text-deepNavy">{item.dtfRoll?.name ?? "DTF roll"}</p>
-      <p className="mt-0.5 text-sm text-neutral-600">{meters} m</p>
+    <article className="rounded-2xl border border-outline-variant/40 bg-white p-5">
+      <p className="truncate font-semibold text-on-surface">{item.dtfRoll?.name ?? "DTF roll"}</p>
+      <p className="mt-0.5 text-sm text-on-surface-variant">{meters} m</p>
       <div className="mt-3 space-y-1 text-sm">
-        <div className="flex justify-between text-neutral-600">
+        <div className="flex justify-between text-on-surface-variant">
           <span>Price per meter</span>
-          <span className="font-medium text-deepNavy">{item.unitPrice} DZD</span>
+          <span className="font-medium text-on-surface">{item.unitPrice} DZD</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-neutral-600">Total</span>
-          <span className="font-semibold text-deepNavy">{total} DZD</span>
+          <span className="text-on-surface-variant">Total</span>
+          <span className="font-semibold text-on-surface">{total} DZD</span>
         </div>
       </div>
     </article>
@@ -211,9 +211,9 @@ export default function AdminOrderDetailPage() {
 
   if (error || !order) {
     return (
-      <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Order not found</h1>
-        <p className="mt-3 text-neutral-600">{error ?? "This order could not be loaded."}</p>
+      <div className="rounded-2xl border border-outline-variant/40 bg-white px-6 py-16 text-center">
+        <h2 className="text-headline-md text-on-surface">Order not found</h2>
+        <p className="mt-3 text-on-surface-variant">{error ?? "This order could not be loaded."}</p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
@@ -228,7 +228,7 @@ export default function AdminOrderDetailPage() {
           </button>
           <Link
             href="/admin/orders"
-            className="rounded-lg border-2 border-deepNavy px-6 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+            className="border-outline-variant text-on-surface hover:bg-surface-container text-label-bold rounded-lg border-2 px-6 py-3 transition-colors"
           >
             Back to Orders
           </Link>
@@ -242,74 +242,74 @@ export default function AdminOrderDetailPage() {
       <div>
         <Link
           href="/admin/orders"
-          className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent"
+          className="text-body-md text-on-surface-variant hover:text-primary transition-colors"
         >
           ← Back to Orders
         </Link>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Order #{order.id.slice(-6)}</h1>
+        <h2 className="text-headline-md text-on-surface">Order #{order.id.slice(-6)}</h2>
         <span
           className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${statusPillClass(order.status)}`}
         >
           {statusLabel(order.status)}
         </span>
       </div>
-      <p className="mt-1 text-sm text-neutral-500">
+      <p className="mt-1 text-sm text-on-surface-variant">
         Placed on {formatDate(order.createdAt)} at {formatClock(order.createdAt)}
       </p>
 
       {updateError && (
         <div
           role="alert"
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+          className="border-error-container bg-error-container/40 text-on-error-container text-body-md mt-6 rounded-lg border px-4 py-3 font-medium"
         >
           {updateError}
         </div>
       )}
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6">
-        <h2 className="text-lg font-bold text-deepNavy">Customer</h2>
+      <section className="bg-surface-container-lowest mt-6 rounded-xl p-6 shadow-sm">
+        <h3 className="text-headline-sm text-on-surface">Customer</h3>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between gap-3">
-            <dt className="text-neutral-500">Name</dt>
-            <dd className="font-medium text-deepNavy">{order.customerName}</dd>
+            <dt className="text-on-surface-variant">Name</dt>
+            <dd className="font-medium text-on-surface">{order.customerName}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-neutral-500">Phone</dt>
-            <dd className="font-medium text-deepNavy" dir="ltr">
+            <dt className="text-on-surface-variant">Phone</dt>
+            <dd className="font-medium text-on-surface" dir="ltr">
               {order.phone}
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-neutral-500">Wilaya</dt>
-            <dd className="font-medium text-deepNavy">{order.wilaya}</dd>
+            <dt className="text-on-surface-variant">Wilaya</dt>
+            <dd className="font-medium text-on-surface">{order.wilaya}</dd>
           </div>
           {order.commune && (
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500">Commune</dt>
-              <dd className="font-medium text-deepNavy">{order.commune}</dd>
+              <dt className="text-on-surface-variant">Commune</dt>
+              <dd className="font-medium text-on-surface">{order.commune}</dd>
             </div>
           )}
           <div className="flex justify-between gap-3">
-            <dt className="text-neutral-500">Address</dt>
-            <dd className="max-w-[60%] text-right font-medium text-deepNavy">{order.address}</dd>
+            <dt className="text-on-surface-variant">Address</dt>
+            <dd className="max-w-[60%] text-right font-medium text-on-surface">{order.address}</dd>
           </div>
           {order.notes && (
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500">Notes</dt>
+              <dt className="text-on-surface-variant">Notes</dt>
               <dd className="max-w-[60%] text-right text-neutral-700">{order.notes}</dd>
             </div>
           )}
         </dl>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6">
+      <section className="bg-surface-container-lowest mt-6 rounded-xl p-6 shadow-sm">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-lg font-bold text-deepNavy">Items</h2>
+          <h3 className="text-headline-sm text-on-surface">Items</h3>
           <div className="flex items-center gap-3">
-            <label htmlFor="status" className="text-sm font-semibold text-deepNavy">
+            <label htmlFor="status" className="text-sm font-semibold text-on-surface">
               Status
             </label>
             <select
@@ -317,7 +317,7 @@ export default function AdminOrderDetailPage() {
               value={order.status}
               disabled={updating}
               onChange={(e) => updateStatus(e.target.value as OrderStatus)}
-              className="rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-outline-variant px-3.5 py-2.5 text-sm font-medium text-on-surface focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {ORDER_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -339,12 +339,12 @@ export default function AdminOrderDetailPage() {
             )}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-neutral-500">No items recorded for this order.</p>
+          <p className="mt-4 text-sm text-on-surface-variant">No items recorded for this order.</p>
         )}
 
-        <div className="mt-6 flex justify-between border-t border-neutral-200 pt-4">
-          <span className="font-medium text-deepNavy">Total</span>
-          <span className="text-xl font-bold text-deepNavy">{order.totalPrice} DZD</span>
+        <div className="mt-6 flex justify-between border-t border-outline-variant/40 pt-4">
+          <span className="font-medium text-on-surface">Total</span>
+          <span className="text-xl font-bold text-on-surface">{order.totalPrice} DZD</span>
         </div>
       </section>
 
@@ -352,7 +352,7 @@ export default function AdminOrderDetailPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]"
+          className="bg-inverse-surface text-inverse-on-surface text-body-md fixed right-6 bottom-6 z-50 rounded-lg px-5 py-3 font-semibold shadow-xl"
         >
           {toast}
         </div>

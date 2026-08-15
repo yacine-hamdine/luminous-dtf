@@ -15,8 +15,8 @@ export default function StorefrontError({
   }, [error]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-5 py-24 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500">
+    <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto flex flex-col items-center py-24 text-center">
+      <div className="bg-error-container text-error flex h-16 w-16 items-center justify-center rounded-full">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -32,21 +32,21 @@ export default function StorefrontError({
           <path d="M12 17h.01" />
         </svg>
       </div>
-      <h1 className="mt-6 text-2xl font-bold tracking-tight text-deepNavy">Something went wrong</h1>
-      <p className="mt-3 max-w-md text-neutral-600">
+      <h1 className="text-headline-md text-on-surface mt-6">Something went wrong</h1>
+      <p className="text-body-md text-on-surface-variant mt-3 max-w-md">
         We hit an unexpected problem while loading this page. Please try again.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={retry}
-          className="rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28]"
+          className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold rounded-lg px-8 py-3.5 transition-colors"
         >
           Try again
         </button>
         <Link
           href="/"
-          className="rounded-lg border-2 border-deepNavy px-8 py-3.5 text-base font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+          className="border-outline-variant text-on-surface hover:bg-surface-container text-label-bold rounded-lg border-2 px-8 py-3.5 transition-colors"
         >
           Back to Home
         </Link>

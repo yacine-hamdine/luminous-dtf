@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -17,8 +18,8 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 const inputClass =
-  "w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy placeholder:text-neutral-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
-const errorClass = "border-red-400 focus:border-red-400 focus:ring-red-300";
+  "w-full rounded-lg border border-outline-variant bg-surface-container/60 px-4 py-3 text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+const errorClass = "border-error focus:border-error focus:ring-error/20";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -44,23 +45,31 @@ export default function AdminLoginPage() {
   const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7fafc] px-5">
+    <div className="bg-background flex min-h-screen items-center justify-center px-5">
       <div className="w-full max-w-sm">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-[0_4px_20px_rgba(26,32,44,0.05)]">
-          <h1 className="text-center text-2xl font-bold tracking-tight text-deepNavy">
-            Luminous DTF <span className="text-accent">Admin</span>
-          </h1>
-          <p className="mt-2 text-center text-sm text-neutral-600">Sign in to manage your store</p>
+        <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-lg">
+          <Image
+            src="/luminous_dtf_logo.png"
+            alt="Luminous DTF"
+            width={512}
+            height={512}
+            priority
+            className="mx-auto h-24 w-auto object-contain"
+          />
+          <h1 className="text-headline-sm text-on-surface mt-4 text-center">Admin Portal</h1>
+          <p className="text-body-md text-on-surface-variant mt-2 text-center">
+            Sign in to manage your store
+          </p>
 
           {loginError && (
-            <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <div role="alert" className="border-error-container bg-error-container/40 text-on-error-container text-body-md mt-6 rounded-lg border px-4 py-3 font-medium">
               {loginError}
             </div>
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+              <label htmlFor="email" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                 Email
               </label>
               <input
@@ -71,11 +80,11 @@ export default function AdminLoginPage() {
                 className={fieldClass(Boolean(errors.email))}
                 {...register("email")}
               />
-              {errors.email && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.email.message}</p>}
+              {errors.email && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.email.message}</p>}
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+              <label htmlFor="password" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                 Password
               </label>
               <input
@@ -87,14 +96,14 @@ export default function AdminLoginPage() {
                 {...register("password")}
               />
               {errors.password && (
-                <p className="mt-1.5 text-xs font-medium text-red-600">{errors.password.message}</p>
+                <p className="mt-1.5 text-label-sm font-medium text-error">{errors.password.message}</p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold w-full rounded-lg px-8 py-4 uppercase shadow-lg transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Signing in..." : "Sign in"}
             </button>
@@ -102,7 +111,7 @@ export default function AdminLoginPage() {
         </div>
 
         <p className="mt-6 text-center">
-          <Link href="/" className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent">
+          <Link href="/" className="text-body-md text-on-surface-variant hover:text-primary transition-colors">
             Back to store
           </Link>
         </p>

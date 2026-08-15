@@ -14,7 +14,7 @@ export default function RetryButton({
     <button
       type="button"
       onClick={() => router.refresh()}
-      className={`rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] ${className}`}
+      className={`bg-primary hover:bg-surface-tint text-on-primary text-label-bold rounded-lg px-6 py-3 transition-colors ${className}`}
     >
       {label}
     </button>

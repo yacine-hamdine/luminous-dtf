@@ -6,6 +6,8 @@ import { Stage, Layer, Rect, Image as KonvaImage, Transformer } from "react-konv
 import Konva from "konva";
 import type { Garment, GarmentColorVariant } from "@/types";
 import { uploadFile } from "@/lib/api";
+import Icon from "@/components/Icon";
+import { formatAmount } from "@/lib/format";
 import { useCartStore } from "@/store/cart";
 import { useStageScale } from "@/lib/useStageScale";
 
@@ -341,10 +343,10 @@ export default function CustomizationStudio({
   const isLowDpi = dpi !== null && dpi < MIN_DPI;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+    <div className="gap-gutter grid lg:grid-cols-[1fr_340px]">
       <div
         ref={canvasBoxRef}
-        className="overflow-hidden rounded-2xl border border-neutral-200 bg-white"
+        className="bg-surface-container-high overflow-hidden rounded-2xl"
       >
         {mockup ? (
           // Stage is sized to the container and scaled, so all child geometry
@@ -390,20 +392,20 @@ export default function CustomizationStudio({
           </Stage>
         ) : mockupError ? (
           <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-4 px-6 text-center">
-            <p className="text-neutral-500">Couldn&apos;t load the mockup image.</p>
+            <p className="text-body-md text-on-surface-variant">Couldn&apos;t load the mockup image.</p>
             <button
               type="button"
               onClick={() => {
                 setMockupError(false);
                 setMockupRetryKey((k) => k + 1);
               }}
-              className="rounded-lg border-2 border-deepNavy px-5 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+              className="border-outline-variant text-on-surface hover:bg-surface-container text-label-bold rounded-lg border-2 px-5 py-2.5 transition-colors"
             >
               Try again
             </button>
           </div>
         ) : (
-          <div className="flex aspect-[4/5] w-full animate-pulse items-center justify-center bg-neutral-100 text-sm text-neutral-400">
+          <div className="bg-surface-container text-on-surface-variant/70 text-body-md flex aspect-[4/5] w-full animate-pulse items-center justify-center">
             Loading mockup…
           </div>
         )}
@@ -411,8 +413,8 @@ export default function CustomizationStudio({
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-deepNavy">{garment.name}</h1>
-          <p className="mt-1 text-neutral-600">
+          <h1 className="text-headline-md text-on-surface">{garment.name}</h1>
+          <p className="text-body-md text-on-surface-variant mt-1">
             {variant.colorName} · Size {size} · Qty {qty}
           </p>
         </div>
@@ -434,7 +436,7 @@ export default function CustomizationStudio({
             tabIndex={0}
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
-            className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-accent/60 bg-accent/5 p-6 text-center transition-colors hover:border-accent hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10 focus:ring-primary/30 flex min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition-colors focus:ring-2 focus:outline-none"
             onClick={() => fileInputRef.current?.click()}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -443,16 +445,21 @@ export default function CustomizationStudio({
               }
             }}
           >
-            <p className="font-semibold text-deepNavy">Upload Your Design</p>
-            <p className="text-sm text-neutral-500">
-              PNG, JPEG, WebP or GIF, up to 10 MB. Click or drop a file.
+            <span className="bg-surface text-primary flex h-12 w-12 items-center justify-center rounded-full shadow-sm">
+              <Icon name="upload" size={22} />
+            </span>
+            <p className="text-body-md text-on-surface">
+              <span className="text-primary font-semibold">Click to upload</span> or drag and drop
+            </p>
+            <p className="text-label-sm text-on-surface-variant">
+              PNG, JPEG, WebP or GIF · Max 10 MB
             </p>
           </div>
         ) : (
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:border-accent hover:text-accent"
+            className="border-outline-variant text-on-surface hover:border-primary hover:text-primary text-label-bold w-full rounded-lg border px-4 py-3 transition-colors"
           >
             Replace Design
           </button>
@@ -462,7 +469,7 @@ export default function CustomizationStudio({
           <div
             role="status"
             aria-live="polite"
-            className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+            className="border-primary/30 bg-primary-container/10 text-on-primary-container text-body-md rounded-lg border px-4 py-3"
           >
             Your design is roughly {dpi} DPI at this size — it may look blurry when printed. Scale it
             down or use a higher-resolution file.
@@ -470,26 +477,33 @@ export default function CustomizationStudio({
         )}
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-red-600">
+          <p role="alert" className="text-body-md text-error font-medium">
             {error}
           </p>
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 shadow-[0_-4px_20px_rgba(26,32,44,0.08)] backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-4">
+      <div className="border-outline-variant/40 bg-surface/95 fixed inset-x-0 bottom-0 z-20 border-t shadow-[0_-4px_20px_rgba(26,32,44,0.08)] backdrop-blur">
+        <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto flex items-center justify-between gap-4 py-4">
           <div>
-            <p className="text-2xl font-bold text-deepNavy">{garment.basePrice * qty} DZD</p>
-            <p className="text-sm text-neutral-500">
-              {qty} × {garment.basePrice} DZD
+            <p className="text-label-sm text-on-surface-variant uppercase tracking-wide">
+              Estimated total
+            </p>
+            <p className="text-headline-sm text-on-surface">
+              {formatAmount(garment.basePrice * qty)} DZD
+              <span className="text-body-md text-on-surface-variant font-normal">
+                {" "}
+                · {qty} × {formatAmount(garment.basePrice)}
+              </span>
             </p>
           </div>
           <button
             type="button"
             onClick={handleAddToCart}
             disabled={saving || !designImg}
-            className="rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+            className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold flex items-center gap-2 rounded-lg px-8 py-4 uppercase shadow-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           >
+            <Icon name="cart" size={18} />
             {saving ? "Adding…" : "Add to Cart"}
           </button>
         </div>

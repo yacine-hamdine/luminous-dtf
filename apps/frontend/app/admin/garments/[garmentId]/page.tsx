@@ -18,8 +18,8 @@ import type { Garment, GarmentColorVariant, PrintArea } from "@/types";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const inputClass =
-  "w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy placeholder:text-neutral-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
-const errorClass = "border-red-400 focus:border-red-400 focus:ring-red-300";
+  "w-full rounded-lg border border-outline-variant bg-surface-container/60 px-4 py-3 text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+const errorClass = "border-error focus:border-error focus:ring-error/20";
 
 const garmentSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
@@ -74,11 +74,11 @@ function GarmentForm({
   const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="rounded-2xl border border-neutral-200 bg-white p-6">
-      <h2 className="text-lg font-bold text-deepNavy">Garment details</h2>
+    <form onSubmit={handleSubmit(onSubmit)} className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
+      <h3 className="text-headline-sm text-on-surface">Garment details</h3>
       <div className="mt-4 space-y-4">
         <div>
-          <label htmlFor="f-name" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor="f-name" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Name
           </label>
           <input
@@ -87,12 +87,12 @@ function GarmentForm({
             className={fieldClass(Boolean(errors.name))}
             {...register("name")}
           />
-          {errors.name && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.name.message}</p>}
+          {errors.name && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.name.message}</p>}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="f-type" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+            <label htmlFor="f-type" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
               Type
             </label>
             <select id="f-type" className={fieldClass(Boolean(errors.type))} {...register("type")}>
@@ -102,11 +102,11 @@ function GarmentForm({
                 </option>
               ))}
             </select>
-            {errors.type && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.type.message}</p>}
+            {errors.type && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.type.message}</p>}
           </div>
 
           <div>
-            <label htmlFor="f-basePrice" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+            <label htmlFor="f-basePrice" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
               Base price (DZD)
             </label>
             <input
@@ -118,13 +118,13 @@ function GarmentForm({
               {...register("basePrice")}
             />
             {errors.basePrice && (
-              <p className="mt-1.5 text-xs font-medium text-red-600">{errors.basePrice.message}</p>
+              <p className="mt-1.5 text-label-sm font-medium text-error">{errors.basePrice.message}</p>
             )}
           </div>
         </div>
 
         <div>
-          <label htmlFor="f-sizes" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor="f-sizes" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Sizes <span className="font-normal text-neutral-400">(comma separated)</span>
           </label>
           <input
@@ -135,15 +135,15 @@ function GarmentForm({
             {...register("sizesCsv")}
           />
           {errors.sizesCsv && (
-            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.sizesCsv.message}</p>
+            <p className="mt-1.5 text-label-sm font-medium text-error">{errors.sizesCsv.message}</p>
           )}
         </div>
 
-        <label htmlFor="f-active" className="flex items-center gap-2.5 text-sm font-semibold text-deepNavy">
+        <label htmlFor="f-active" className="flex items-center gap-2.5 text-sm font-semibold text-on-surface">
           <input
             id="f-active"
             type="checkbox"
-            className="h-4 w-4 rounded border-neutral-300 accent-accent"
+            className="h-4 w-4 rounded border-outline-variant accent-[#ab3500]"
             {...register("active")}
           />
           Active (available in the shop)
@@ -153,7 +153,7 @@ function GarmentForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-6 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+        className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold mt-6 rounded-lg px-6 py-3 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? "Saving..." : "Save Garment"}
       </button>
@@ -208,17 +208,17 @@ function MockupUploader({
       />
 
       {value ? (
-        <div className="flex items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+        <div className="flex items-start gap-4 rounded-2xl border border-outline-variant/40 bg-surface-container p-4">
           <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-lg">
             <Image src={value} alt="Mockup preview" fill sizes="96px" unoptimized className="object-cover" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-medium text-deepNavy">Mockup uploaded</p>
+            <p className="text-sm font-medium text-on-surface">Mockup uploaded</p>
             <button
               type="button"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
-              className="mt-2 inline-block rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-deepNavy transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+              className="mt-2 inline-block rounded-lg border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-accent hover:text-primary disabled:opacity-50"
             >
               {uploading ? "Uploading..." : "Replace"}
             </button>
@@ -234,8 +234,8 @@ function MockupUploader({
           onClick={() => fileInputRef.current?.click()}
           className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-accent/60 bg-accent/5 p-6 text-center transition-colors hover:border-accent hover:bg-accent/10"
         >
-          <p className="font-semibold text-deepNavy">{uploading ? "Uploading..." : "Upload mockup"}</p>
-          <p className="text-sm text-neutral-500">Click or drop an image, up to 10 MB.</p>
+          <p className="font-semibold text-on-surface">{uploading ? "Uploading..." : "Upload mockup"}</p>
+          <p className="text-sm text-on-surface-variant">Click or drop an image, up to 10 MB.</p>
         </div>
       )}
 
@@ -322,28 +322,28 @@ function VariantForm({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6"
+      className="bg-surface-container-lowest mt-6 rounded-xl p-6 shadow-sm"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-deepNavy">{initial ? "Edit variant" : "Add variant"}</h3>
+        <h3 className="text-headline-sm text-on-surface">{initial ? "Edit variant" : "Add variant"}</h3>
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent"
+          className="text-body-md text-on-surface-variant hover:text-primary transition-colors"
         >
           Cancel
         </button>
       </div>
 
       {formError && (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div className="border-error-container bg-error-container/40 text-on-error-container text-body-md mt-4 rounded-lg border px-4 py-3 font-medium">
           {formError}
         </div>
       )}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor={`v-name-${initial?.id ?? "new"}`} className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor={`v-name-${initial?.id ?? "new"}`} className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Color name
           </label>
           <input
@@ -354,12 +354,12 @@ function VariantForm({
             {...register("colorName")}
           />
           {errors.colorName && (
-            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.colorName.message}</p>
+            <p className="mt-1.5 text-label-sm font-medium text-error">{errors.colorName.message}</p>
           )}
         </div>
 
         <div>
-          <label htmlFor={`v-hex-${initial?.id ?? "new"}`} className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor={`v-hex-${initial?.id ?? "new"}`} className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Color
           </label>
           <div className="flex items-center gap-3">
@@ -371,7 +371,7 @@ function VariantForm({
               onChange={(e) =>
                 setValue("colorHex", e.target.value, { shouldValidate: true, shouldDirty: true })
               }
-              className="h-11 w-14 cursor-pointer rounded-lg border border-neutral-300 p-1"
+              className="h-11 w-14 cursor-pointer rounded-lg border border-outline-variant p-1"
             />
             <input
               type="text"
@@ -383,13 +383,13 @@ function VariantForm({
             />
           </div>
           {errors.colorHex && (
-            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.colorHex.message}</p>
+            <p className="mt-1.5 text-label-sm font-medium text-error">{errors.colorHex.message}</p>
           )}
         </div>
       </div>
 
       <div className="mt-4 max-w-xs">
-        <label htmlFor={`v-stock-${initial?.id ?? "new"}`} className="mb-1.5 block text-sm font-semibold text-deepNavy">
+        <label htmlFor={`v-stock-${initial?.id ?? "new"}`} className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
           Stock
         </label>
         <input
@@ -400,17 +400,17 @@ function VariantForm({
           className={fieldClass(Boolean(errors.stock))}
           {...register("stock")}
         />
-        {errors.stock && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.stock.message}</p>}
+        {errors.stock && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.stock.message}</p>}
       </div>
 
       <div className="mt-5">
-        <p className="mb-2 text-sm font-semibold text-deepNavy">Mockup image</p>
+        <p className="mb-2 text-sm font-semibold text-on-surface">Mockup image</p>
         <MockupUploader value={mockupUrl} onChange={setMockupUrl} />
       </div>
 
       {mockupUrl && (
         <div className="mt-5">
-          <p className="mb-2 text-sm font-semibold text-deepNavy">Print area</p>
+          <p className="mb-2 text-sm font-semibold text-on-surface">Print area</p>
           <PrintAreaCalibrator mockupUrl={mockupUrl} initialPrintArea={printArea} onSave={setPrintArea} />
         </div>
       )}
@@ -418,7 +418,7 @@ function VariantForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-6 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+        className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold mt-6 rounded-lg px-6 py-3 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? "Saving..." : initial ? "Save Variant" : "Add Variant"}
       </button>
@@ -517,9 +517,9 @@ export default function AdminGarmentDetailPage() {
 
   if (error || !garment) {
     return (
-      <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Garment not found</h1>
-        <p className="mt-3 text-neutral-600">{error ?? "This garment could not be loaded."}</p>
+      <div className="rounded-2xl border border-outline-variant/40 bg-white px-6 py-16 text-center">
+        <h2 className="text-headline-md text-on-surface">Garment not found</h2>
+        <p className="mt-3 text-on-surface-variant">{error ?? "This garment could not be loaded."}</p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
@@ -534,7 +534,7 @@ export default function AdminGarmentDetailPage() {
           </button>
           <Link
             href="/admin/garments"
-            className="rounded-lg border-2 border-deepNavy px-6 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+            className="border-outline-variant text-on-surface hover:bg-surface-container text-label-bold rounded-lg border-2 px-6 py-3 transition-colors"
           >
             Back to Garments
           </Link>
@@ -548,18 +548,18 @@ export default function AdminGarmentDetailPage() {
       <div>
         <Link
           href="/admin/garments"
-          className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent"
+          className="text-body-md text-on-surface-variant hover:text-primary transition-colors"
         >
           ← Back to Garments
         </Link>
       </div>
 
-      <h1 className="mt-3 text-2xl font-bold tracking-tight text-deepNavy">{garment.name}</h1>
+      <h2 className="text-headline-md text-on-surface mt-3">{garment.name}</h2>
 
       {actionError && (
         <div
           role="alert"
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+          className="border-error-container bg-error-container/40 text-on-error-container text-body-md mt-6 rounded-lg border px-4 py-3 font-medium"
         >
           {actionError}
         </div>
@@ -576,44 +576,44 @@ export default function AdminGarmentDetailPage() {
             onError={setActionError}
           />
 
-          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+          <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-deepNavy">Color Variants</h2>
+              <h3 className="text-headline-sm text-on-surface">Color Variants</h3>
               <button
                 type="button"
                 onClick={() => setEditVariant(null)}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+                className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold inline-flex items-center gap-2 rounded-lg px-4 py-2.5 transition-colors"
               >
                 Add Variant
               </button>
             </div>
 
             {garment.variants && garment.variants.length > 0 ? (
-              <ul className="mt-4 divide-y divide-neutral-100">
+              <ul className="mt-4 divide-y divide-outline-variant/30">
                 {garment.variants.map((variant) => (
                   <li key={variant.id} className="flex items-center gap-4 py-3">
                     <span
-                      className="h-8 w-8 shrink-0 rounded-full border border-neutral-200"
+                      className="h-8 w-8 shrink-0 rounded-full border border-outline-variant/40"
                       style={{ backgroundColor: variant.colorHex }}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-deepNavy">{variant.colorName}</p>
-                      <p className="text-sm text-neutral-500">
+                      <p className="truncate font-medium text-on-surface">{variant.colorName}</p>
+                      <p className="text-sm text-on-surface-variant">
                         Stock {variant.stock} ·{" "}
-                        <span className="font-mono text-neutral-600">{variant.colorHex}</span>
+                        <span className="font-mono text-on-surface-variant">{variant.colorHex}</span>
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setEditVariant(variant)}
-                      className="text-sm font-semibold text-accent transition-colors hover:text-[#e55b28]"
+                      className="text-label-bold text-primary hover:text-surface-tint transition-colors"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteVariant(variant)}
-                      className="text-sm font-medium text-neutral-500 transition-colors hover:text-red-600"
+                      className="text-sm font-medium text-on-surface-variant transition-colors hover:text-red-600"
                     >
                       Delete
                     </button>
@@ -645,7 +645,7 @@ export default function AdminGarmentDetailPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]"
+          className="bg-inverse-surface text-inverse-on-surface text-body-md fixed right-6 bottom-6 z-50 rounded-lg px-5 py-3 font-semibold shadow-xl"
         >
           {toast}
         </div>

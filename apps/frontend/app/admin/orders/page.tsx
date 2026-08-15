@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { apiGet } from "@/lib/adminApi";
+import { formatAmount } from "@/lib/format";
 import { STATUS_LABELS, statusLabel, statusPillClass } from "@/lib/orderStatus";
 import { SkeletonTable } from "@/components/Skeleton";
 import { EmptyState, ErrorBanner } from "@/components/StateUI";
+import { AdminCard, AdminPageHeader, FilterChip } from "@/components/admin/AdminUI";
 import type { Order, OrderStatus } from "@/types";
 
 const STATUS_FILTERS: ("all" | OrderStatus)[] = [
@@ -29,6 +32,15 @@ function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 }
 
 export default function AdminOrdersPage() {
@@ -97,22 +109,17 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Orders</h1>
+      <AdminPageHeader
+        eyebrow="Order management"
+        title="Orders"
+        description="Manage and track your DTF print orders."
+      />
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mb-6 flex flex-wrap gap-2">
         {STATUS_FILTERS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => changeStatus(s)}
-            className={
-              s === status
-                ? "rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white"
-                : "rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium text-deepNavy transition-colors hover:border-accent hover:text-accent"
-            }
-          >
+          <FilterChip key={s} active={s === status} onClick={() => changeStatus(s)}>
             {FILTER_LABELS[s]}
-          </button>
+          </FilterChip>
         ))}
       </div>
 
@@ -127,82 +134,106 @@ export default function AdminOrdersPage() {
         />
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
-        {loading ? (
-          <SkeletonTable rows={8} />
-        ) : orders.length === 0 ? (
-          <EmptyState
-            title="No orders found"
-            description="Orders placed by customers will appear here."
-          />
-        ) : (
-          <table className="min-w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                <th className="px-4 py-3 font-semibold">Order</th>
-                <th className="px-4 py-3 font-semibold">Customer</th>
-                <th className="px-4 py-3 font-semibold">Phone</th>
-                <th className="px-4 py-3 font-semibold">Wilaya</th>
-                <th className="px-4 py-3 font-semibold">Total</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Date</th>
-                <th className="px-4 py-3 font-semibold text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => (
-                <tr key={order.id} className="border-b border-neutral-100 last:border-b-0">
-                  <td className="px-4 py-3 font-mono text-xs text-neutral-600">#{order.id.slice(-6)}</td>
-                  <td className="px-4 py-3 font-medium text-deepNavy">{order.customerName}</td>
-                  <td className="px-4 py-3 text-neutral-600">{order.phone}</td>
-                  <td className="px-4 py-3 text-neutral-600">{order.wilaya}</td>
-                  <td className="px-4 py-3 font-semibold text-deepNavy">{order.totalPrice} DZD</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${statusPillClass(order.status)}`}
-                    >
-                      {statusLabel(order.status)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">{formatDate(order.createdAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/admin/orders/${order.id}`}
-                      className="font-semibold text-accent transition-colors hover:text-[#e55b28]"
-                    >
-                      View
-                    </Link>
-                  </td>
+      <AdminCard className="mt-6 overflow-hidden">
+        <div className="overflow-x-auto">
+          {loading ? (
+            <SkeletonTable rows={8} />
+          ) : orders.length === 0 ? (
+            <EmptyState
+              title="No orders found"
+              description="Orders placed by customers will appear here."
+            />
+          ) : (
+            <table className="min-w-full text-left">
+              <thead>
+                <tr className="bg-surface-container text-label-sm text-on-surface-variant uppercase tracking-wide">
+                  <th className="px-5 py-4 font-semibold">Order ID</th>
+                  <th className="px-5 py-4 font-semibold">Customer</th>
+                  <th className="px-5 py-4 font-semibold">Phone</th>
+                  <th className="px-5 py-4 font-semibold">Wilaya</th>
+                  <th className="px-5 py-4 font-semibold">Total</th>
+                  <th className="px-5 py-4 font-semibold">Date</th>
+                  <th className="px-5 py-4 font-semibold">Status</th>
+                  <th className="px-5 py-4 text-right font-semibold">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <div className="mt-5 flex items-center justify-between">
-        <p className="text-sm text-neutral-500">
-          Page {page} of {totalPages} · {total} order{total === 1 ? "" : "s"}
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={prevPage}
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-deepNavy transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={nextPage}
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-deepNavy transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Next
-          </button>
+              </thead>
+              <tbody className="divide-outline-variant/30 divide-y">
+                {orders.map((order) => (
+                  <tr key={order.id} className="hover:bg-surface-container/50 transition-colors">
+                    <td className="text-body-md text-on-surface px-5 py-4 font-mono text-sm">
+                      #{order.id.slice(-6).toUpperCase()}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="flex items-center gap-3">
+                        <span className="bg-surface-container-highest text-on-surface-variant text-label-sm flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold">
+                          {initials(order.customerName)}
+                        </span>
+                        <span className="text-body-md text-on-surface font-medium">
+                          {order.customerName}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="text-body-md text-on-surface-variant px-5 py-4" dir="ltr">
+                      {order.phone}
+                    </td>
+                    <td className="text-body-md text-on-surface-variant px-5 py-4">
+                      {order.wilaya}
+                    </td>
+                    <td className="text-body-md text-on-surface px-5 py-4 font-semibold">
+                      {formatAmount(order.totalPrice)} DZD
+                    </td>
+                    <td className="text-body-md text-on-surface-variant px-5 py-4">
+                      {formatDate(order.createdAt)}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span
+                        className={`text-label-sm inline-block rounded-full px-3 py-1 font-semibold ${statusPillClass(order.status)}`}
+                      >
+                        {statusLabel(order.status)}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="text-label-bold text-primary hover:text-surface-tint inline-flex items-center gap-1 transition-colors"
+                      >
+                        View
+                        <Icon name="chevron_right" size={16} />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
-      </div>
+
+        <div className="border-outline-variant/30 flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4">
+          <p className="text-body-md text-on-surface-variant">
+            Page {page} of {totalPages} · {total} order{total === 1 ? "" : "s"}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={prevPage}
+              aria-label="Previous page"
+              className="border-outline-variant text-on-surface hover:border-primary hover:text-primary flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Icon name="chevron_left" size={18} />
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={nextPage}
+              aria-label="Next page"
+              className="border-outline-variant text-on-surface hover:border-primary hover:text-primary flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Icon name="chevron_right" size={18} />
+            </button>
+          </div>
+        </div>
+      </AdminCard>
     </div>
   );
 }

@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import Icon from "@/components/Icon";
 import { apiPost } from "@/lib/api";
+import { formatAmount, formatMeters } from "@/lib/format";
 import { PHONE_REGEX, WILAYAS } from "@/lib/wilayas";
 import { getTotalPrice, useCartStore } from "@/store/cart";
 import { SkeletonBar } from "@/components/Skeleton";
@@ -36,9 +38,8 @@ const checkoutSchema = z.object({
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 const inputClass =
-  "w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy placeholder:text-neutral-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
-const errorClass =
-  "border-red-400 focus:border-red-400 focus:ring-red-300";
+  "w-full rounded-lg border border-outline-variant bg-surface-container/60 px-4 py-3 text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+const errorClass = "border-error focus:border-error focus:ring-error/20";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -60,11 +61,11 @@ export default function CheckoutPage() {
 
   if (!hasHydrated) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:py-14">
-        <SkeletonBar className="h-9 w-48" />
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto py-16">
+        <SkeletonBar className="h-12 w-64" />
+        <div className="gap-gutter mt-10 grid items-start lg:grid-cols-[1fr_380px]">
+          <SkeletonBar className="h-[520px] rounded-2xl" />
           <SkeletonBar className="h-96 rounded-2xl" />
-          <SkeletonBar className="h-72 rounded-2xl" />
         </div>
       </div>
     );
@@ -72,15 +73,15 @@ export default function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-5 py-20">
-        <h1 className="text-center text-3xl font-bold tracking-tight text-deepNavy">Checkout</h1>
+      <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto py-20">
+        <h1 className="text-display-lg-mobile text-on-surface text-center">Checkout</h1>
         <EmptyState
           title="Your cart is empty"
           description="Add items to your cart before checking out."
           action={
             <Link
               href="/shop"
-              className="rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28]"
+              className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold rounded-lg px-8 py-3.5 transition-colors"
             >
               Continue Shopping
             </Link>
@@ -139,25 +140,45 @@ export default function CheckoutPage() {
   const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:py-14">
-      <h1 className="text-3xl font-bold tracking-tight text-deepNavy">Checkout</h1>
+    <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto py-16">
+      <h1 className="text-display-lg-mobile lg:text-display-lg text-on-surface">Checkout</h1>
+      <p className="text-body-lg text-on-surface-variant mt-3">
+        Complete your order details below. Payment is collected on delivery.
+      </p>
 
       {formError && (
         <div
           role="alert"
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+          className="border-error-container bg-error-container/40 text-on-error-container text-body-md mt-6 rounded-lg border px-4 py-3 font-medium"
         >
           {formError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="gap-gutter mt-10 grid items-start lg:grid-cols-[1fr_380px]"
+      >
         <div className="space-y-6">
-          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-            <h2 className="text-lg font-bold text-deepNavy">Your details</h2>
-            <div className="mt-4 space-y-4">
+          <section className="bg-surface-container-lowest relative overflow-hidden rounded-2xl p-8 shadow-lg">
+            <div
+              aria-hidden="true"
+              className="bg-primary-container/10 absolute -top-16 -right-16 h-48 w-48 rounded-full"
+            />
+            <div className="relative flex items-center gap-4">
+              <div className="bg-primary-container text-on-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
+                <Icon name="local_shipping" size={24} />
+              </div>
               <div>
-                <label htmlFor="customerName" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                <h2 className="text-headline-sm text-on-surface">Shipping Details</h2>
+                <p className="text-body-md text-on-surface-variant">
+                  Where should we deliver your DTF prints?
+                </p>
+              </div>
+            </div>
+            <div className="relative mt-6 space-y-5">
+              <div>
+                <label htmlFor="customerName" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                   Full name
                 </label>
                 <input
@@ -170,12 +191,12 @@ export default function CheckoutPage() {
                   {...register("customerName")}
                 />
                 {errors.customerName && (
-                  <p id="customerName-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.customerName.message}</p>
+                  <p id="customerName-error" role="alert" className="mt-1.5 text-label-sm font-medium text-error">{errors.customerName.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="phone" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                <label htmlFor="phone" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                   Mobile number
                 </label>
                 <input
@@ -188,13 +209,13 @@ export default function CheckoutPage() {
                   {...register("phone")}
                 />
                 {errors.phone && (
-                  <p id="phone-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.phone.message}</p>
+                  <p id="phone-error" role="alert" className="mt-1.5 text-label-sm font-medium text-error">{errors.phone.message}</p>
                 )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="wilaya" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                  <label htmlFor="wilaya" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                     Wilaya
                   </label>
                   <select
@@ -212,12 +233,12 @@ export default function CheckoutPage() {
                     ))}
                   </select>
                   {errors.wilaya && (
-                    <p id="wilaya-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.wilaya.message}</p>
+                    <p id="wilaya-error" role="alert" className="mt-1.5 text-label-sm font-medium text-error">{errors.wilaya.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="commune" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                  <label htmlFor="commune" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                     Commune
                   </label>
                   <input
@@ -230,13 +251,13 @@ export default function CheckoutPage() {
                     {...register("commune")}
                   />
                   {errors.commune && (
-                    <p id="commune-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.commune.message}</p>
+                    <p id="commune-error" role="alert" className="mt-1.5 text-label-sm font-medium text-error">{errors.commune.message}</p>
                   )}
                 </div>
               </div>
 
               <div>
-                <label htmlFor="address" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                <label htmlFor="address" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                   Delivery address
                 </label>
                 <textarea
@@ -249,12 +270,12 @@ export default function CheckoutPage() {
                   {...register("address")}
                 />
                 {errors.address && (
-                  <p id="address-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.address.message}</p>
+                  <p id="address-error" role="alert" className="mt-1.5 text-label-sm font-medium text-error">{errors.address.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="notes" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                <label htmlFor="notes" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                   Order notes <span className="font-normal text-neutral-400">(optional)</span>
                 </label>
                 <textarea
@@ -267,43 +288,85 @@ export default function CheckoutPage() {
               </div>
             </div>
           </section>
+
+          <section className="bg-surface-container-lowest flex items-center justify-between gap-4 rounded-2xl p-6 shadow-lg">
+            <div className="flex items-center gap-4">
+              <div className="bg-secondary-container text-on-secondary-container flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
+                <Icon name="payments" size={24} />
+              </div>
+              <div>
+                <h2 className="text-headline-sm text-on-surface">Payment Method</h2>
+                <p className="text-body-md text-on-surface-variant">Cash on Delivery (COD)</p>
+              </div>
+            </div>
+            <span
+              aria-label="Cash on delivery is the only payment method"
+              className="border-primary flex h-6 w-6 items-center justify-center rounded-full border-2"
+            >
+              <span className="bg-primary h-3 w-3 rounded-full" />
+            </span>
+          </section>
         </div>
 
-        <aside className="rounded-2xl border border-neutral-200 bg-white p-6">
-          <h2 className="text-lg font-bold text-deepNavy">Order Summary</h2>
-          <ul className="mt-4 space-y-3">
+        <aside className="bg-surface-container-lowest rounded-2xl p-8 shadow-lg lg:sticky lg:top-28">
+          <div className="flex items-center justify-between">
+            <h2 className="text-headline-sm text-on-surface">Order Summary</h2>
+            <span className="bg-surface-container text-on-surface-variant text-label-sm rounded-full px-3 py-1 font-semibold">
+              {items.length} {items.length === 1 ? "Item" : "Items"}
+            </span>
+          </div>
+          <ul className="mt-6 space-y-4">
             {items.map((item) => (
-              <li key={item.id} className="flex justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate text-neutral-600">
-                  {item.type === "garment"
-                    ? `${item.garmentName} · ${item.colorName}`
-                    : `${item.rollName} (${item.meters ?? 0.5} m)`}
-                  <span className="text-neutral-400"> × {item.quantity}</span>
+              <li key={item.id} className="flex justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="text-body-md text-on-surface block truncate font-semibold">
+                    {item.type === "garment" ? item.garmentName : item.rollName}
+                  </span>
+                  <span className="text-label-sm text-on-surface-variant">
+                    {item.type === "garment"
+                      ? `Qty: ${item.quantity} • ${item.colorName} • ${item.size}`
+                      : `${formatMeters(item.meters ?? 0.5)} m • sold by the meter`}
+                  </span>
                 </span>
-                <span className="shrink-0 font-medium text-deepNavy">
-                  {item.type === "garment"
-                    ? item.quantity * item.unitPrice
-                    : Math.round((item.meters ?? 0.5) * item.unitPrice)}{" "}
+                <span className="text-body-md text-on-surface shrink-0 font-semibold">
+                  {formatAmount(
+                    item.type === "garment"
+                      ? item.quantity * item.unitPrice
+                      : Math.round((item.meters ?? 0.5) * item.unitPrice),
+                  )}{" "}
                   DZD
                 </span>
               </li>
             ))}
           </ul>
-          <dl className="mt-4 space-y-2 border-t border-neutral-200 pt-4 text-sm">
+          <dl className="border-outline-variant/40 mt-6 space-y-3 border-t pt-6">
             <div className="flex justify-between">
-              <dt className="font-medium text-deepNavy">Total</dt>
-              <dd className="text-xl font-bold text-deepNavy">{total} DZD</dd>
+              <dt className="text-body-md text-on-surface-variant">Subtotal</dt>
+              <dd className="text-body-md text-on-surface font-semibold">
+                {formatAmount(total)} DZD
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-body-md text-on-surface-variant">Shipping</dt>
+              <dd className="text-body-md text-on-surface-variant">Confirmed on call</dd>
+            </div>
+            <div className="border-outline-variant/40 flex items-baseline justify-between border-t pt-4">
+              <dt className="text-headline-sm text-on-surface">Total</dt>
+              <dd className="text-headline-md text-primary">
+                {formatAmount(total)} <span className="text-headline-sm">DZD</span>
+              </dd>
             </div>
           </dl>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-6 w-full rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+            className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold mt-6 flex w-full items-center justify-center gap-2 rounded-lg px-8 py-4 uppercase shadow-lg transition-colors disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? "Placing order..." : "Place Order"}
+            {isSubmitting ? "Placing order..." : "Confirm Order"}
+            {!isSubmitting && <Icon name="arrow_forward" size={18} />}
           </button>
-          <p className="mt-3 text-center text-xs text-neutral-500">
-            Payment is collected on delivery (cash on delivery).
+          <p className="text-label-sm text-on-surface-variant mt-4 text-center">
+            Payment is due on delivery (cash on delivery).
           </p>
         </aside>
       </form>

@@ -10,12 +10,12 @@ const CustomizationStudio = dynamic(
 
 function StudioSkeleton() {
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-      <div className="aspect-[4/5] w-full animate-pulse rounded-2xl bg-neutral-200" />
+    <div className="gap-gutter grid lg:grid-cols-[1fr_340px]">
+      <div className="bg-surface-container-high aspect-[4/5] w-full animate-pulse rounded-2xl" />
       <div className="space-y-4">
-        <div className="h-6 w-2/3 animate-pulse rounded bg-neutral-200" />
-        <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-200" />
-        <div className="h-48 w-full animate-pulse rounded-2xl border border-dashed border-neutral-300" />
+        <div className="bg-surface-container-high h-6 w-2/3 animate-pulse rounded" />
+        <div className="bg-surface-container-high h-4 w-1/2 animate-pulse rounded" />
+        <div className="border-outline-variant h-52 w-full animate-pulse rounded-2xl border-2 border-dashed" />
       </div>
     </div>
   );

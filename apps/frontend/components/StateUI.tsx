@@ -13,7 +13,7 @@ export function EmptyState({
 }) {
   return (
     <div className={`flex flex-col items-center justify-center px-6 py-16 text-center ${className}`}>
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
+      <div className="bg-surface-container text-on-surface-variant/70 flex h-12 w-12 items-center justify-center rounded-full">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -29,8 +29,8 @@ export function EmptyState({
           <path d="m8 7 4-4 4 4" />
         </svg>
       </div>
-      <h3 className="mt-4 text-base font-semibold text-deepNavy">{title}</h3>
-      {description && <p className="mt-1.5 max-w-sm text-sm text-neutral-600">{description}</p>}
+      <h3 className="text-headline-sm text-on-surface mt-4">{title}</h3>
+      {description && <p className="text-body-md text-on-surface-variant mt-1.5 max-w-sm">{description}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
   );
@@ -38,13 +38,13 @@ export function EmptyState({
 
 export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-      <p className="text-sm font-medium text-red-700">{message}</p>
+    <div role="alert" className="border-error-container bg-error-container/40 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
+      <p className="text-body-md text-on-error-container font-medium">{message}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-lg border border-red-300 px-3.5 py-1.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
+          className="border-error/40 text-on-error-container hover:bg-error-container text-label-bold rounded-lg border px-3.5 py-1.5 transition-colors"
         >
           Try again
         </button>

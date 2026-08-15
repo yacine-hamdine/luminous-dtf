@@ -1,14 +1,14 @@
 export function SkeletonBar({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-neutral-200 ${className}`} />;
+  return <div className={`bg-surface-container-high animate-pulse rounded ${className}`} />;
 }
 
 export function SkeletonCard() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_4px_20px_rgba(26,32,44,0.05)]">
-      <div className="aspect-[4/5] w-full animate-pulse bg-neutral-200" />
-      <div className="space-y-2 p-4">
+    <div>
+      <div className="bg-surface-container-high aspect-[4/5] w-full animate-pulse rounded-[24px]" />
+      <div className="mt-4 space-y-2">
         <SkeletonBar className="h-4 w-3/4" />
-        <SkeletonBar className="h-4 w-1/2" />
+        <SkeletonBar className="h-5 w-1/2" />
       </div>
     </div>
   );
@@ -16,7 +16,7 @@ export function SkeletonCard() {
 
 export function SkeletonGrid({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="gap-gutter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
         <SkeletonCard key={i} />
       ))}
@@ -26,7 +26,7 @@ export function SkeletonGrid({ count = 8 }: { count?: number }) {
 
 export function SkeletonRollCard() {
   return (
-    <div className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5">
+    <div className="bg-surface border-outline-variant/40 space-y-3 rounded-xl border p-5">
       <SkeletonBar className="h-5 w-2/3" />
       <SkeletonBar className="h-4 w-1/3" />
       <SkeletonBar className="h-8 w-1/2" />
@@ -47,7 +47,7 @@ export function SkeletonRollGrid({ count = 3 }: { count?: number }) {
 
 export function SkeletonTable({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-neutral-100">
+    <div className="divide-outline-variant/30 divide-y">
       {Array.from({ length: rows }, (_, r) => (
         <div key={r} className="flex items-center gap-6 px-4 py-4">
           <SkeletonBar className="h-4 w-1/4" />
@@ -66,7 +66,7 @@ export function SkeletonList({ count = 2 }: { count?: number }) {
   return (
     <div className="space-y-6">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-4">
+        <div key={i} className="bg-surface border-outline-variant/40 flex items-center gap-4 rounded-xl border p-4">
           <SkeletonBar className="h-24 w-20 shrink-0 rounded-lg" />
           <div className="flex-1 space-y-2">
             <SkeletonBar className="h-4 w-1/2" />
