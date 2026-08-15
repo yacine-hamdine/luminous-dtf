@@ -1,7 +1,7 @@
 export default function Footer() {
   return (
     <footer className="border-t border-neutral-200 bg-white">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 py-12 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 py-12 sm:grid-cols-2">
         <div>
           <p className="text-lg font-bold tracking-tight text-deepNavy">Luminous DTF</p>
           <p className="mt-3 max-w-xs text-sm leading-6 text-neutral-600">

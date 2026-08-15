@@ -18,6 +18,8 @@ model Garment {
   variants  GarmentColorVariant[]
   createdAt DateTime              @default(now())
   updatedAt DateTime              @updatedAt
+
+  @@index([active, name])
 }
 
 model GarmentColorVariant {
@@ -30,6 +32,8 @@ model GarmentColorVariant {
   printArea      Json
   stock          Int         @default(0)
   orderItems     OrderItem[]
+
+  @@index([garmentId])
 }
 
 model DTFRoll {
@@ -40,6 +44,8 @@ model DTFRoll {
   stockMeters   Float
   active        Boolean     @default(true)
   orderItems    OrderItem[]
+
+  @@index([active, name])
 }
 
 model Order {
@@ -55,6 +61,9 @@ model Order {
   items        OrderItem[]
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 model OrderItem {
@@ -73,6 +82,10 @@ model OrderItem {
   dtfRollId             String?
   dtfRoll               DTFRoll?             @relation(fields: [dtfRollId], references: [id])
   meters                Float?
+
+  @@index([orderId])
+  @@index([garmentColorVariantId])
+  @@index([dtfRollId])
 }
 
 model Admin {

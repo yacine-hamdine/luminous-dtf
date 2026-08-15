@@ -1,20 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiGet, apiPatch } from "@/lib/adminApi";
-import { ORDER_STATUSES, STATUS_LABELS, STATUS_PILL_CLASSES } from "@/lib/orderStatus";
+import { ORDER_STATUSES, STATUS_LABELS, statusLabel, statusPillClass } from "@/lib/orderStatus";
 import { SkeletonBar } from "@/components/Skeleton";
 import type { DesignTransform, Order, OrderItem, OrderStatus } from "@/types";
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
 }
 
 function formatClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * Defence in depth for rows created before URL validation existed: a stored
+ * `javascript:` value would otherwise become a clickable script link here.
+ */
+function isSafeHref(url?: string | null): boolean {
+  if (!url) return false;
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function transformRows(transform?: DesignTransform | null) {
@@ -65,9 +83,9 @@ function GarmentItemCard({ item }: { item: OrderItem }) {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-        {item.designImageUrl && (
+        {isSafeHref(item.designImageUrl) && (
           <a
-            href={item.designImageUrl}
+            href={item.designImageUrl as string}
             download
             target="_blank"
             rel="noreferrer"
@@ -128,6 +146,19 @@ export default function AdminOrderDetailPage() {
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Without this the pending timer fired after navigation and set state on an
+  // unmounted component.
+  const showToast = useCallback((message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,8 +188,7 @@ export default function AdminOrderDetailPage() {
     try {
       const updated = await apiPatch<Order>(`/admin/orders/${orderId}/status`, { status });
       setOrder(updated);
-      setToast(`Status updated to ${STATUS_LABELS[status]}`);
-      setTimeout(() => setToast(null), 2500);
+      showToast(`Status updated to ${STATUS_LABELS[status]}`);
     } catch (err) {
       setUpdateError(err instanceof Error ? err.message : "Failed to update status");
     } finally {
@@ -221,9 +251,9 @@ export default function AdminOrderDetailPage() {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-deepNavy">Order #{order.id.slice(-6)}</h1>
         <span
-          className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${STATUS_PILL_CLASSES[order.status]}`}
+          className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${statusPillClass(order.status)}`}
         >
-          {STATUS_LABELS[order.status]}
+          {statusLabel(order.status)}
         </span>
       </div>
       <p className="mt-1 text-sm text-neutral-500">
@@ -231,7 +261,10 @@ export default function AdminOrderDetailPage() {
       </p>
 
       {updateError && (
-        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
           {updateError}
         </div>
       )}
@@ -316,7 +349,11 @@ export default function AdminOrderDetailPage() {
       </section>
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]"
+        >
           {toast}
         </div>
       )}

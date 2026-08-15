@@ -7,11 +7,13 @@ import Konva from "konva";
 import type { Garment, GarmentColorVariant } from "@/types";
 import { uploadFile } from "@/lib/api";
 import { useCartStore } from "@/store/cart";
+import { useStageScale } from "@/lib/useStageScale";
 
 const TEMPLATE_WIDTH = 600;
 const TEMPLATE_HEIGHT = 800;
 const MIN_DPI = 150;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 interface TransformBox {
   x: number;
@@ -23,6 +25,17 @@ interface TransformBox {
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/** Axis-aligned bounding box of a rotated rect, used to keep art inside the print area. */
+function rotatedBounds(box: TransformBox): { width: number; height: number } {
+  const rad = (box.rotation * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(rad));
+  const sin = Math.abs(Math.sin(rad));
+  return {
+    width: box.width * cos + box.height * sin,
+    height: box.width * sin + box.height * cos,
+  };
 }
 
 export default function CustomizationStudio({
@@ -44,15 +57,22 @@ export default function CustomizationStudio({
   const [mockupRetryKey, setMockupRetryKey] = useState(0);
   const [designFile, setDesignFile] = useState<File | null>(null);
   const [designImg, setDesignImg] = useState<HTMLImageElement | null>(null);
-  const [dpi, setDpi] = useState<number | null>(null);
+  const [designScale, setDesignScale] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const stageRef = useRef<Konva.Stage | null>(null);
   const designRef = useRef<Konva.Image | null>(null);
   const transformerRef = useRef<Konva.Transformer | null>(null);
+  const guideRef = useRef<Konva.Rect | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const canvasBoxRef = useRef<HTMLDivElement | null>(null);
+
+  const naturalWidth = mockup?.naturalWidth ?? TEMPLATE_WIDTH;
+  const naturalHeight = mockup?.naturalHeight ?? TEMPLATE_HEIGHT;
+  const stageBox = useStageScale(canvasBoxRef, naturalWidth, naturalHeight);
+  const stageScale = stageBox.scale;
 
   const printArea = useMemo(() => {
     const { x, y, width, height } = variant.printArea;
@@ -90,8 +110,9 @@ export default function CustomizationStudio({
     (file: File | null) => {
       setError(null);
       if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        setError("Please choose an image file.");
+      // Mirrors the formats the API accepts; SVG is excluded on both sides.
+      if (!ACCEPTED_TYPES.includes(file.type)) {
+        setError("Please choose a PNG, JPEG, WebP or GIF image.");
         return;
       }
       if (file.size > MAX_FILE_SIZE) {
@@ -107,14 +128,22 @@ export default function CustomizationStudio({
       image.onload = () => {
         if (objectUrlRef.current !== url) return;
         setDesignImg(image);
-        setDpi(Math.round((image.naturalWidth * 96) / printArea.width));
+      };
+      // A corrupt or unreadable file used to fail silently, leaving the studio
+      // stuck with no design and no explanation.
+      image.onerror = () => {
+        if (objectUrlRef.current !== url) return;
+        resetObjectUrl();
+        setDesignFile(null);
+        setDesignImg(null);
+        setError("That image could not be read. Please try another file.");
       };
       image.src = url;
 
       setDesignFile(file);
       setDesignImg(null);
     },
-    [printArea.width, resetObjectUrl],
+    [resetObjectUrl],
   );
 
   useEffect(() => {
@@ -129,35 +158,52 @@ export default function CustomizationStudio({
     [handleFileSelected],
   );
 
+  // Konva hands these callbacks ABSOLUTE (screen) coordinates, so the print
+  // area — which is stored in natural-image units — is scaled to match.
   const handleDragBound = useCallback(
     (pos: Konva.Vector2d) => {
       const node = designRef.current;
       if (!node) return pos;
-      const w = node.width() * node.scaleX();
-      const h = node.height() * node.scaleY();
+      const k = stageScale;
+      // Rotated bounding box, so a turned design cannot be dragged out of the
+      // printable region.
+      const { width: w, height: h } = rotatedBounds({
+        x: pos.x,
+        y: pos.y,
+        width: node.width() * node.scaleX() * k,
+        height: node.height() * node.scaleY() * k,
+        rotation: node.rotation(),
+      });
+      const minX = printArea.x * k;
+      const minY = printArea.y * k;
+      const maxX = (printArea.x + printArea.width) * k - w;
+      const maxY = (printArea.y + printArea.height) * k - h;
       return {
-        x: Math.min(Math.max(pos.x, printArea.x), printArea.x + printArea.width - w),
-        y: Math.min(Math.max(pos.y, printArea.y), printArea.y + printArea.height - h),
+        x: Math.min(Math.max(pos.x, minX), Math.max(minX, maxX)),
+        y: Math.min(Math.max(pos.y, minY), Math.max(minY, maxY)),
       };
     },
-    [printArea],
+    [printArea, stageScale],
   );
 
   const handleBoundBox = useCallback(
     (oldBox: TransformBox, newBox: TransformBox): TransformBox => {
-      const minX = printArea.x;
-      const minY = printArea.y;
-      const maxX = printArea.x + printArea.width;
-      const maxY = printArea.y + printArea.height;
-      let x = Math.max(minX, newBox.x);
-      let y = Math.max(minY, newBox.y);
-      const width = Math.min(newBox.width, maxX - x);
-      const height = Math.min(newBox.height, maxY - y);
-      x = Math.min(x, maxX - width);
-      y = Math.min(y, maxY - height);
-      return { ...newBox, x, y, width, height };
+      const k = stageScale;
+      const { width: bw, height: bh } = rotatedBounds(newBox);
+      // Reject any resize whose rotated footprint would leave the print area.
+      if (
+        newBox.x < printArea.x * k - 0.5 ||
+        newBox.y < printArea.y * k - 0.5 ||
+        newBox.x + bw > (printArea.x + printArea.width) * k + 0.5 ||
+        newBox.y + bh > (printArea.y + printArea.height) * k + 0.5 ||
+        newBox.width < 10 * k ||
+        newBox.height < 10 * k
+      ) {
+        return oldBox;
+      }
+      return newBox;
     },
-    [printArea],
+    [printArea, stageScale],
   );
 
   useEffect(() => {
@@ -171,6 +217,7 @@ export default function CustomizationStudio({
     node.y(printArea.y + (printArea.height - designImg.naturalHeight * scale) / 2);
     node.rotation(0);
     node.getLayer()?.batchDraw();
+    setDesignScale(scale);
   }, [designImg, printArea]);
 
   useEffect(() => {
@@ -182,6 +229,25 @@ export default function CustomizationStudio({
     }
   }, [designImg]);
 
+  /**
+   * Effective print resolution. This is recomputed on every transform: it used
+   * to be captured once at upload, so scaling a small file up kept showing the
+   * original (reassuring) DPI while the real output quality dropped.
+   */
+  const dpi = useMemo(() => {
+    if (!designImg || printArea.width <= 0) return null;
+    const renderedWidth = designImg.naturalWidth * designScale;
+    if (renderedWidth <= 0) return null;
+    const printedInches = (renderedWidth / printArea.width) * (variant.printArea.width / 96);
+    if (printedInches <= 0) return null;
+    return Math.round(designImg.naturalWidth / printedInches);
+  }, [designImg, designScale, printArea.width, variant.printArea.width]);
+
+  const syncScaleFromNode = useCallback(() => {
+    const node = designRef.current;
+    if (node) setDesignScale(node.scaleX());
+  }, []);
+
   const handleAddToCart = useCallback(async () => {
     if (!designFile || !designImg) {
       setError("Upload a design first.");
@@ -189,15 +255,34 @@ export default function CustomizationStudio({
     }
     setSaving(true);
     setError(null);
-    try {
-      const designResult = await uploadFile<{ url: string }>("/uploads", designFile);
 
-      const stage = stageRef.current;
-      if (!stage) throw new Error("Studio not ready");
-      const dataUrl = stage.toDataURL({ mimeType: "image/png", pixelRatio: 2 });
-      const blob = await (await fetch(dataUrl)).blob();
-      const previewFile = new File([blob], "preview.png", { type: "image/png" });
-      const previewResult = await uploadFile<{ url: string }>("/uploads", previewFile);
+    // Selection chrome must not end up in the customer's preview or on the
+    // print sheet the workshop sees.
+    const transformer = transformerRef.current;
+    const guide = guideRef.current;
+    let previewFile: File | null = null;
+
+    try {
+      const konvaStage = stageRef.current;
+      if (!konvaStage) throw new Error("Studio not ready");
+
+      transformer?.hide();
+      guide?.hide();
+      konvaStage.draw();
+      try {
+        const dataUrl = konvaStage.toDataURL({
+          mimeType: "image/png",
+          // Counteract the display scale so the preview keeps full resolution.
+          pixelRatio: stageBox.exportPixelRatio,
+        });
+        const blob = await (await fetch(dataUrl)).blob();
+        previewFile = new File([blob], "preview.png", { type: "image/png" });
+      } finally {
+        // Always restore the chrome, even if the capture throws.
+        transformer?.show();
+        guide?.show();
+        konvaStage.draw();
+      }
 
       const node = designRef.current;
       if (!node) throw new Error("Design not ready");
@@ -209,6 +294,13 @@ export default function CustomizationStudio({
         rotation: round2(node.rotation()),
       };
 
+      // Upload the preview first: if this fails we have not yet stored an
+      // orphaned original in the bucket.
+      const [designResult, previewResult] = await Promise.all([
+        uploadFile<{ url: string }>("/uploads", designFile),
+        uploadFile<{ url: string }>("/uploads", previewFile),
+      ]);
+
       addItem({
         id: `${variant.id}-${Date.now()}`,
         type: "garment",
@@ -217,6 +309,7 @@ export default function CustomizationStudio({
         colorName: variant.colorName,
         size,
         quantity: qty,
+        maxQuantity: variant.stock,
         unitPrice: garment.basePrice,
         designImageUrl: designResult.url,
         previewImageUrl: previewResult.url,
@@ -229,30 +322,45 @@ export default function CustomizationStudio({
     } finally {
       setSaving(false);
     }
-  }, [addItem, designFile, designImg, garment.basePrice, garment.name, printArea, qty, router, size, variant.colorName, variant.id]);
+  }, [
+    addItem,
+    designFile,
+    designImg,
+    garment.basePrice,
+    garment.name,
+    printArea,
+    qty,
+    router,
+    size,
+    variant.colorName,
+    variant.id,
+    variant.stock,
+    stageBox.exportPixelRatio,
+  ]);
 
-  const stageWidth = mockup?.naturalWidth ?? TEMPLATE_WIDTH;
-  const stageHeight = mockup?.naturalHeight ?? TEMPLATE_HEIGHT;
   const isLowDpi = dpi !== null && dpi < MIN_DPI;
-
-  if (typeof window === "undefined") {
-    return null;
-  }
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+      <div
+        ref={canvasBoxRef}
+        className="overflow-hidden rounded-2xl border border-neutral-200 bg-white"
+      >
         {mockup ? (
+          // Stage is sized to the container and scaled, so all child geometry
+          // below stays in natural-image coordinates.
           <Stage
             ref={stageRef}
-            width={stageWidth}
-            height={stageHeight}
-            pixelRatio={Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2)}
-            className="block w-full"
+            width={stageBox.width}
+            height={stageBox.height}
+            scaleX={stageBox.scale}
+            scaleY={stageBox.scale}
+            className="block"
           >
             <Layer>
-              <KonvaImage image={mockup} width={stageWidth} height={stageHeight} />
+              <KonvaImage image={mockup} width={naturalWidth} height={naturalHeight} />
               <Rect
+                ref={guideRef}
                 x={printArea.x}
                 y={printArea.y}
                 width={printArea.width}
@@ -271,6 +379,8 @@ export default function CustomizationStudio({
                   height={designImg.naturalHeight}
                   draggable
                   dragBoundFunc={handleDragBound}
+                  onTransform={syncScaleFromNode}
+                  onTransformEnd={syncScaleFromNode}
                 />
               )}
               {designImg && (
@@ -310,7 +420,7 @@ export default function CustomizationStudio({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={ACCEPTED_TYPES.join(",")}
           className="hidden"
           onChange={(e) => {
             handleFileSelected(e.target.files?.[0] ?? null);
@@ -320,14 +430,22 @@ export default function CustomizationStudio({
 
         {!designImg ? (
           <div
+            role="button"
+            tabIndex={0}
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
-            className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-accent/60 bg-accent/5 p-6 text-center transition-colors hover:border-accent hover:bg-accent/10"
+            className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-accent/60 bg-accent/5 p-6 text-center transition-colors hover:border-accent hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-accent/40"
             onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
           >
             <p className="font-semibold text-deepNavy">Upload Your Design</p>
             <p className="text-sm text-neutral-500">
-              PNG or JPEG, up to 10 MB. Click or drop a file.
+              PNG, JPEG, WebP or GIF, up to 10 MB. Click or drop a file.
             </p>
           </div>
         ) : (
@@ -341,13 +459,21 @@ export default function CustomizationStudio({
         )}
 
         {isLowDpi && (
-          <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Your design is roughly {dpi} DPI — it may look blurry when printed. A higher-resolution file is
-            recommended.
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+          >
+            Your design is roughly {dpi} DPI at this size — it may look blurry when printed. Scale it
+            down or use a higher-resolution file.
           </div>
         )}
 
-        {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm font-medium text-red-600">
+            {error}
+          </p>
+        )}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 shadow-[0_-4px_20px_rgba(26,32,44,0.08)] backdrop-blur">

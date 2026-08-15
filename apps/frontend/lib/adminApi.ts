@@ -2,6 +2,10 @@ import { clearToken, getToken } from "@/lib/adminAuth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
 
+export interface ApiError extends Error {
+  status?: number;
+}
+
 function unauthorizedRedirect(): void {
   if (typeof window === "undefined") return;
   clearToken();
@@ -15,14 +19,16 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
 
   let res: Response;
   try {
+    // `options` is spread before `headers` so a caller-supplied `headers` entry
+    // cannot silently drop the Authorization header built here.
     res = await fetch(`${API_URL}${path}`, {
       cache: "no-store",
+      ...options,
       headers: {
         "Content-Type": "application/json",
         ...(options.headers ?? {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      ...options,
     });
   } catch {
     throw new Error("Network error, please try again");
@@ -41,7 +47,7 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
     } catch {
       // keep the default message when the body is not JSON
     }
-    const error = new Error(message) as Error & { status?: number };
+    const error = new Error(message) as ApiError;
     error.status = res.status;
     throw error;
   }

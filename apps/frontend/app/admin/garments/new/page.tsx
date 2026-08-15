@@ -40,14 +40,23 @@ export default function AdminNewGarmentPage() {
   async function onSubmit(values: GarmentFormValues) {
     setFormError(null);
     try {
+      const sizes = values.sizesCsv
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (sizes.length === 0) {
+        setFormError("Enter at least one size");
+        return;
+      }
+
       const garment = await apiPost<Garment>("/garments", {
         name: values.name,
         type: values.type,
         basePrice: values.basePrice,
-        sizes: values.sizesCsv
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
+        sizes,
+        // Previously omitted, so unchecking "Active" still created a live garment.
+        active: values.active,
       });
       router.push(`/admin/garments/${garment.id}`);
     } catch (err) {
@@ -71,7 +80,10 @@ export default function AdminNewGarmentPage() {
       <h1 className="mt-3 text-2xl font-bold tracking-tight text-deepNavy">Add Garment</h1>
 
       {formError && (
-        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
           {formError}
         </div>
       )}

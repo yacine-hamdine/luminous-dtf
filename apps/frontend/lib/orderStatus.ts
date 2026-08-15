@@ -26,3 +26,22 @@ export const STATUS_PILL_CLASSES: Record<OrderStatus, string> = {
   delivered: "bg-emerald-100 text-emerald-800",
   cancelled: "bg-red-100 text-red-700",
 };
+
+const FALLBACK_PILL = "bg-neutral-100 text-neutral-700";
+
+export function isOrderStatus(value: string): value is OrderStatus {
+  return (ORDER_STATUSES as string[]).includes(value);
+}
+
+/**
+ * Order.status is a plain string column, so a value written outside the app
+ * would render as a pill with `undefined` classes and no label. These helpers
+ * degrade to a neutral pill showing the raw value instead.
+ */
+export function statusLabel(value: string): string {
+  return isOrderStatus(value) ? STATUS_LABELS[value] : value;
+}
+
+export function statusPillClass(value: string): string {
+  return isOrderStatus(value) ? STATUS_PILL_CLASSES[value] : FALLBACK_PILL;
+}
