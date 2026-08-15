@@ -17,6 +17,9 @@ export default function GarmentVariantSelector({ garment }: { garment: Garment }
 
   const selectedVariant =
     variants.find((v) => v.id === selectedVariantId) ?? variants[0];
+  // Stock 0 previously still yielded a max of 1, so an out-of-stock colour
+  // could be carried all the way to checkout.
+  const outOfStock = selectedVariant.stock <= 0;
   const maxQty = Math.max(1, selectedVariant.stock);
 
   function handleSelectVariant(id: string) {
@@ -29,7 +32,7 @@ export default function GarmentVariantSelector({ garment }: { garment: Garment }
 
   function handleQtyChange(value: string) {
     const parsed = parseInt(value, 10);
-    if (Number.isNaN(parsed)) {
+    if (!Number.isFinite(parsed)) {
       setQty(1);
       return;
     }
@@ -112,6 +115,7 @@ export default function GarmentVariantSelector({ garment }: { garment: Garment }
               min={1}
               max={maxQty}
               value={qty}
+              disabled={outOfStock}
               onChange={(e) => handleQtyChange(e.target.value)}
               className="w-14 border-x border-neutral-300 py-2 text-center text-sm font-medium text-deepNavy focus:outline-none"
             />
@@ -124,15 +128,26 @@ export default function GarmentVariantSelector({ garment }: { garment: Garment }
               +
             </button>
           </div>
-          <span className="text-xs text-neutral-500">{selectedVariant.stock} in stock</span>
+          <span
+            className={outOfStock ? "text-xs font-medium text-red-600" : "text-xs text-neutral-500"}
+            aria-live="polite"
+          >
+            {outOfStock ? "Out of stock" : `${selectedVariant.stock} in stock`}
+          </span>
         </div>
 
-        <Link
-          href={customizeHref}
-          className="mt-8 inline-block rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28]"
-        >
-          Customize This Design
-        </Link>
+        {outOfStock ? (
+          <p className="mt-8 inline-block cursor-not-allowed rounded-lg bg-neutral-300 px-8 py-3.5 text-base font-semibold text-white">
+            Out of Stock
+          </p>
+        ) : (
+          <Link
+            href={customizeHref}
+            className="mt-8 inline-block rounded-lg bg-accent px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#e55b28]"
+          >
+            Customize This Design
+          </Link>
+        )}
       </div>
     </div>
   );

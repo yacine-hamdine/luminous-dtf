@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/adminApi";
@@ -271,6 +271,8 @@ function VariantForm({
   const {
     register,
     handleSubmit,
+    setValue,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof variantSchema>>({
     resolver: zodResolver(variantSchema),
@@ -280,6 +282,11 @@ function VariantForm({
       stock: String(initial?.stock ?? 0),
     },
   });
+
+  const colorHex = useWatch({ control, name: "colorHex" });
+  // <input type="color"> only accepts a full 6-digit hex; feed it a valid value
+  // while the text field is mid-edit.
+  const swatchValue = /^#[0-9a-fA-F]{6}$/.test(colorHex ?? "") ? colorHex : "#ffffff";
 
   const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
 
@@ -359,12 +366,18 @@ function VariantForm({
             <input
               id={`v-hex-${initial?.id ?? "new"}`}
               type="color"
+              aria-label="Pick colour"
+              value={swatchValue}
+              onChange={(e) =>
+                setValue("colorHex", e.target.value, { shouldValidate: true, shouldDirty: true })
+              }
               className="h-11 w-14 cursor-pointer rounded-lg border border-neutral-300 p-1"
-              {...register("colorHex")}
             />
             <input
               type="text"
               placeholder="#1f2937"
+              aria-label="Colour hex value"
+              aria-invalid={Boolean(errors.colorHex)}
               className={fieldClass(Boolean(errors.colorHex))}
               {...register("colorHex")}
             />
@@ -424,6 +437,11 @@ export default function AdminGarmentDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [editVariant, setEditVariant] = useState<GarmentColorVariant | null | undefined>(undefined);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -451,10 +469,11 @@ export default function AdminGarmentDetailPage() {
     setGarment(data);
   }
 
-  function showToast(message: string) {
+  const showToast = useCallback((message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(message);
-    setTimeout(() => setToast(null), 2500);
-  }
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
+  }, []);
 
   async function handleDeleteVariant(variant: GarmentColorVariant) {
     if (!window.confirm(`Delete variant "${variant.colorName}"? This cannot be undone.`)) return;
@@ -538,7 +557,10 @@ export default function AdminGarmentDetailPage() {
       <h1 className="mt-3 text-2xl font-bold tracking-tight text-deepNavy">{garment.name}</h1>
 
       {actionError && (
-        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
           {actionError}
         </div>
       )}
@@ -620,7 +642,11 @@ export default function AdminGarmentDetailPage() {
       </div>
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]"
+        >
           {toast}
         </div>
       )}

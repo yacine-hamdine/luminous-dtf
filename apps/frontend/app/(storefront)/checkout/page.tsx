@@ -21,7 +21,12 @@ const checkoutSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(PHONE_REGEX, "Enter a valid Algerian mobile number (05/06/07 followed by 8 digits)"),
+    // The placeholder shows "06 12 34 56 78", so spaces, dots and dashes are
+    // stripped before validating rather than rejected.
+    .transform((v) => v.replace(/[\s.-]/g, ""))
+    .refine((v) => PHONE_REGEX.test(v), {
+      message: "Enter a valid Algerian mobile number (05/06/07 followed by 8 digits)",
+    }),
   wilaya: z.enum(WILAYAS, { errorMap: () => ({ message: "Select your wilaya" }) }),
   commune: z.string().trim().min(1, "Commune is required"),
   address: z.string().trim().min(1, "Delivery address is required"),
@@ -138,7 +143,10 @@ export default function CheckoutPage() {
       <h1 className="text-3xl font-bold tracking-tight text-deepNavy">Checkout</h1>
 
       {formError && (
-        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
           {formError}
         </div>
       )}
@@ -157,10 +165,12 @@ export default function CheckoutPage() {
                   type="text"
                   placeholder="Ahmed Benali"
                   className={fieldClass(Boolean(errors.customerName))}
+                  aria-invalid={Boolean(errors.customerName)}
+                  aria-describedby={errors.customerName ? "customerName-error" : undefined}
                   {...register("customerName")}
                 />
                 {errors.customerName && (
-                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.customerName.message}</p>
+                  <p id="customerName-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.customerName.message}</p>
                 )}
               </div>
 
@@ -173,10 +183,12 @@ export default function CheckoutPage() {
                   type="tel"
                   placeholder="06 12 34 56 78"
                   className={fieldClass(Boolean(errors.phone))}
+                  aria-invalid={Boolean(errors.phone)}
+                  aria-describedby={errors.phone ? "phone-error" : undefined}
                   {...register("phone")}
                 />
                 {errors.phone && (
-                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.phone.message}</p>
+                  <p id="phone-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.phone.message}</p>
                 )}
               </div>
 
@@ -188,6 +200,8 @@ export default function CheckoutPage() {
                   <select
                     id="wilaya"
                     className={fieldClass(Boolean(errors.wilaya))}
+                    aria-invalid={Boolean(errors.wilaya)}
+                    aria-describedby={errors.wilaya ? "wilaya-error" : undefined}
                     {...register("wilaya")}
                   >
                     <option value="">Select wilaya</option>
@@ -198,7 +212,7 @@ export default function CheckoutPage() {
                     ))}
                   </select>
                   {errors.wilaya && (
-                    <p className="mt-1.5 text-xs font-medium text-red-600">{errors.wilaya.message}</p>
+                    <p id="wilaya-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.wilaya.message}</p>
                   )}
                 </div>
 
@@ -211,10 +225,12 @@ export default function CheckoutPage() {
                     type="text"
                     placeholder="Bir Mourad Raïs"
                     className={fieldClass(Boolean(errors.commune))}
+                    aria-invalid={Boolean(errors.commune)}
+                    aria-describedby={errors.commune ? "commune-error" : undefined}
                     {...register("commune")}
                   />
                   {errors.commune && (
-                    <p className="mt-1.5 text-xs font-medium text-red-600">{errors.commune.message}</p>
+                    <p id="commune-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.commune.message}</p>
                   )}
                 </div>
               </div>
@@ -228,10 +244,12 @@ export default function CheckoutPage() {
                   rows={3}
                   placeholder="Lot 25, Rue des Frères Bouzid"
                   className={`${fieldClass(Boolean(errors.address))} resize-y`}
+                  aria-invalid={Boolean(errors.address)}
+                  aria-describedby={errors.address ? "address-error" : undefined}
                   {...register("address")}
                 />
                 {errors.address && (
-                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.address.message}</p>
+                  <p id="address-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.address.message}</p>
                 )}
               </div>
 

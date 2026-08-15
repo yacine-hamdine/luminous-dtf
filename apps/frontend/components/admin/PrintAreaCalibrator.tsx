@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Konva from "konva";
 import { Layer, Rect, Stage, Transformer } from "react-konva";
 import type { PrintArea } from "@/types";
+import { useStageScale } from "@/lib/useStageScale";
 
 const TEMPLATE_WIDTH = 600;
 const TEMPLATE_HEIGHT = 800;
+const MIN_SIZE = 8;
 
 interface PixelRect {
   x: number;
@@ -40,6 +42,7 @@ export default function PrintAreaCalibrator({
   const rectRef = useRef<Konva.Rect | null>(null);
   const transformerRef = useRef<Konva.Transformer | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
+  const canvasBoxRef = useRef<HTMLDivElement | null>(null);
 
   const [mockup, setMockup] = useState<HTMLImageElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,8 +89,29 @@ export default function PrintAreaCalibrator({
     }
   }, [rect, isDrawing]);
 
+  // Releasing the pointer outside the canvas used to leave isDrawing stuck on,
+  // so the next click resized instead of starting a new selection.
+  useEffect(() => {
+    if (!isDrawing) return;
+    const stop = () => {
+      setIsDrawing(false);
+      startRef.current = null;
+    };
+    window.addEventListener("mouseup", stop);
+    window.addEventListener("touchend", stop);
+    window.addEventListener("touchcancel", stop);
+    return () => {
+      window.removeEventListener("mouseup", stop);
+      window.removeEventListener("touchend", stop);
+      window.removeEventListener("touchcancel", stop);
+    };
+  }, [isDrawing]);
+
+  // Geometry stays in natural-image coordinates; the stage is scaled for display.
   const stageWidth = mockup?.naturalWidth ?? TEMPLATE_WIDTH;
   const stageHeight = mockup?.naturalHeight ?? TEMPLATE_HEIGHT;
+  const stageBox = useStageScale(canvasBoxRef, stageWidth, stageHeight);
+  const stageScale = stageBox.scale;
 
   const normalized = rect
     ? {
@@ -98,82 +122,146 @@ export default function PrintAreaCalibrator({
       }
     : null;
 
-  const clampRect = (next: PixelRect): PixelRect => ({
-    x: Math.max(0, Math.min(next.x, stageWidth - next.width)),
-    y: Math.max(0, Math.min(next.y, stageHeight - next.height)),
-    width: Math.max(1, Math.min(next.width, stageWidth - next.x)),
-    height: Math.max(1, Math.min(next.height, stageHeight - next.y)),
-  });
+  const clampRect = useCallback(
+    (next: PixelRect): PixelRect => {
+      const width = Math.max(MIN_SIZE, Math.min(next.width, stageWidth));
+      const height = Math.max(MIN_SIZE, Math.min(next.height, stageHeight));
+      return {
+        width,
+        height,
+        x: Math.max(0, Math.min(next.x, stageWidth - width)),
+        y: Math.max(0, Math.min(next.y, stageHeight - height)),
+      };
+    },
+    [stageWidth, stageHeight],
+  );
 
-  const handleDragBound = (pos: Konva.Vector2d): Konva.Vector2d => {
-    const node = rectRef.current;
-    if (!node) return pos;
-    return {
-      x: Math.max(0, Math.min(pos.x, stageWidth - node.width())),
-      y: Math.max(0, Math.min(pos.y, stageHeight - node.height())),
-    };
-  };
+  /** Any edit invalidates a previously saved area, so re-enable the save button. */
+  const updateRect = useCallback((next: PixelRect) => {
+    setRect(next);
+    setSaved(false);
+  }, []);
 
-  const handleBoundBox = (oldBox: TransformBox, newBox: TransformBox): TransformBox => ({
-    ...newBox,
-    x: Math.max(0, Math.min(newBox.x, stageWidth - newBox.width)),
-    y: Math.max(0, Math.min(newBox.y, stageHeight - newBox.height)),
-    width: Math.min(newBox.width, stageWidth - newBox.x),
-    height: Math.min(newBox.height, stageHeight - newBox.y),
-  });
+  /**
+   * The stage is displayed scaled to the container, so raw pointer coordinates
+   * are in screen space. getRelativePointerPosition() applies the inverse stage
+   * transform and returns natural-image coordinates, which is what the saved
+   * print area is expressed in.
+   */
+  const pointer = useCallback((): { x: number; y: number } | null => {
+    return stageRef.current?.getRelativePointerPosition() ?? null;
+  }, []);
 
-  if (typeof window === "undefined") {
-    return null;
-  }
+  const beginDraw = useCallback(
+    (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      // Only start a new selection when the background was hit, so dragging the
+      // existing rectangle still works.
+      if (e.target !== e.target.getStage()) return;
+      const pos = pointer();
+      if (!pos) return;
+      e.evt.preventDefault();
+      startRef.current = pos;
+      setIsDrawing(true);
+      updateRect({ x: pos.x, y: pos.y, width: 0, height: 0 });
+    },
+    [pointer, updateRect],
+  );
+
+  const moveDraw = useCallback(
+    (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      if (!isDrawing || !startRef.current) return;
+      const pos = pointer();
+      if (!pos) return;
+      e.evt.preventDefault();
+      const start = startRef.current;
+      updateRect(
+        clampRect({
+          x: Math.min(start.x, pos.x),
+          y: Math.min(start.y, pos.y),
+          width: Math.abs(pos.x - start.x),
+          height: Math.abs(pos.y - start.y),
+        }),
+      );
+    },
+    [clampRect, isDrawing, pointer, updateRect],
+  );
+
+  const endDraw = useCallback(() => {
+    if (!isDrawing) return;
+    setIsDrawing(false);
+    startRef.current = null;
+  }, [isDrawing]);
+
+  // dragBoundFunc and boundBoxFunc both work in ABSOLUTE (screen) coordinates,
+  // so with a scaled stage the limits have to be expressed in screen units too.
+  const handleDragBound = useCallback(
+    (pos: Konva.Vector2d): Konva.Vector2d => {
+      const node = rectRef.current;
+      if (!node) return pos;
+      const k = stageScale;
+      const maxX = (stageWidth - node.width()) * k;
+      const maxY = (stageHeight - node.height()) * k;
+      return {
+        x: Math.max(0, Math.min(pos.x, Math.max(0, maxX))),
+        y: Math.max(0, Math.min(pos.y, Math.max(0, maxY))),
+      };
+    },
+    [stageWidth, stageHeight, stageScale],
+  );
+
+  const handleBoundBox = useCallback(
+    (oldBox: TransformBox, newBox: TransformBox): TransformBox => {
+      const k = stageScale;
+      const minSize = MIN_SIZE * k;
+      if (
+        newBox.width < minSize ||
+        newBox.height < minSize ||
+        newBox.x < -0.5 ||
+        newBox.y < -0.5 ||
+        newBox.x + newBox.width > stageWidth * k + 0.5 ||
+        newBox.y + newBox.height > stageHeight * k + 0.5
+      ) {
+        return oldBox;
+      }
+      return newBox;
+    },
+    [stageWidth, stageHeight, stageScale],
+  );
+
+  const canSave = Boolean(rect && rect.width > MIN_SIZE && rect.height > MIN_SIZE);
 
   return (
     <div>
-      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+      <div
+        ref={canvasBoxRef}
+        className="overflow-hidden rounded-2xl border border-neutral-200 bg-white"
+      >
         {mockup ? (
           <Stage
             ref={stageRef}
-            width={stageWidth}
-            height={stageHeight}
-            className="block w-full"
-            onMouseDown={(e) => {
-              if (e.target !== e.target.getStage()) return;
-              startRef.current = { x: e.evt.offsetX, y: e.evt.offsetY };
-              setIsDrawing(true);
-              setRect({ x: e.evt.offsetX, y: e.evt.offsetY, width: 0, height: 0 });
-            }}
-            onMouseMove={(e) => {
-              if (!isDrawing || !startRef.current) return;
-              const start = startRef.current;
-              const x = Math.min(start.x, e.evt.offsetX);
-              const y = Math.min(start.y, e.evt.offsetY);
-              setRect(
-                clampRect({
-                  x,
-                  y,
-                  width: Math.abs(e.evt.offsetX - start.x),
-                  height: Math.abs(e.evt.offsetY - start.y),
-                }),
-              );
-            }}
-            onMouseUp={() => {
-              if (!isDrawing) return;
-              setIsDrawing(false);
-              startRef.current = null;
-            }}
+            width={stageBox.width}
+            height={stageBox.height}
+            scaleX={stageBox.scale}
+            scaleY={stageBox.scale}
+            className="block touch-none"
+            onMouseDown={beginDraw}
+            onMouseMove={moveDraw}
+            onMouseUp={endDraw}
+            onTouchStart={beginDraw}
+            onTouchMove={moveDraw}
+            onTouchEnd={endDraw}
           >
             <Layer>
-              {mockup && (
-                <Rect
-                  x={0}
-                  y={0}
-                  width={stageWidth}
-                  height={stageHeight}
-                  fillPatternImage={mockup}
-                  fillPatternScaleX={stageWidth / mockup.naturalWidth}
-                  fillPatternScaleY={stageHeight / mockup.naturalHeight}
-                  listening={false}
-                />
-              )}
+              <Rect
+                x={0}
+                y={0}
+                width={stageWidth}
+                height={stageHeight}
+                fillPatternImage={mockup}
+                fillPatternScaleX={stageWidth / mockup.naturalWidth}
+                fillPatternScaleY={stageHeight / mockup.naturalHeight}
+                listening={false}
+              />
               {rect && (
                 <>
                   <Rect
@@ -182,14 +270,24 @@ export default function PrintAreaCalibrator({
                     y={rect.y}
                     width={Math.max(1, rect.width)}
                     height={Math.max(1, rect.height)}
-                    fill="#FF6B35"
-                    fillOpacity={0.15}
+                    // Konva has no `fillOpacity`; the previous value was ignored
+                    // and the area rendered as solid orange over the mockup.
+                    fill="rgba(255, 107, 53, 0.15)"
                     stroke="#FF6B35"
                     strokeWidth={2}
                     dash={[8, 6]}
                     draggable={!isDrawing}
                     listening={!isDrawing}
-                    onDragEnd={(e) => setRect(clampRect({ x: e.target.x(), y: e.target.y(), width: rect.width, height: rect.height }))}
+                    onDragEnd={(e) =>
+                      updateRect(
+                        clampRect({
+                          x: e.target.x(),
+                          y: e.target.y(),
+                          width: rect.width,
+                          height: rect.height,
+                        }),
+                      )
+                    }
                     dragBoundFunc={handleDragBound}
                   />
                   {!isDrawing && (
@@ -200,7 +298,14 @@ export default function PrintAreaCalibrator({
                       boundBoxFunc={handleBoundBox}
                       onTransformEnd={(e) => {
                         const node = e.target;
-                        setRect(clampRect({ x: node.x(), y: node.y(), width: node.width() * node.scaleX(), height: node.height() * node.scaleY() }));
+                        updateRect(
+                          clampRect({
+                            x: node.x(),
+                            y: node.y(),
+                            width: node.width() * node.scaleX(),
+                            height: node.height() * node.scaleY(),
+                          }),
+                        );
                         node.scaleX(1);
                         node.scaleY(1);
                       }}
@@ -218,7 +323,8 @@ export default function PrintAreaCalibrator({
       </div>
 
       <p className="mt-3 text-xs text-neutral-500">
-        Drag on the mockup to draw the print area, then drag the rectangle to move it or its handles to resize it.
+        Drag on the mockup to draw the print area, then drag the rectangle to move it or its handles
+        to resize it.
       </p>
 
       {rect && normalized && (
@@ -232,19 +338,23 @@ export default function PrintAreaCalibrator({
         </dl>
       )}
 
-      {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+          {error}
+        </p>
+      )}
 
       <button
         type="button"
-        disabled={!rect || rect.width <= 1 || rect.height <= 1 || saved}
+        disabled={!canSave || saved}
         onClick={() => {
           if (!normalized) return;
-          onSave({ x: normalized.x, y: normalized.y, width: normalized.width, height: normalized.height });
+          onSave(normalized);
           setSaved(true);
         }}
         className="mt-4 w-full rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {saved ? "Print area saved" : "Save Print Area"}
+        {saved ? "Print area saved ✓" : "Save Print Area"}
       </button>
     </div>
   );

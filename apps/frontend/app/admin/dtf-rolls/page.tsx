@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -151,22 +151,26 @@ export default function AdminDtfRollsPage() {
   const [retryKey, setRetryKey] = useState(0);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [editingRoll, setEditingRoll] = useState<DTFRoll | null>(null);
+  const [creating, setCreating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     apiGet<DTFRoll[]>("/admin/dtf-rolls")
       .then((data) => {
         if (!cancelled) {
-          setRolls(data);
-          setLoading(false);
+          setRolls(Array.isArray(data) ? data : []);
+          setError(null);
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Failed to load rolls");
-          setLoading(false);
         }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
@@ -174,15 +178,20 @@ export default function AdminDtfRollsPage() {
     };
   }, [retryKey]);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const data = await apiGet<DTFRoll[]>("/admin/dtf-rolls");
-    setRolls(data);
-  }
+    setRolls(Array.isArray(data) ? data : []);
+  }, []);
 
-  function showToast(message: string) {
+  const showToast = useCallback((message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(message);
-    setTimeout(() => setToast(null), 2500);
-  }
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
 
   async function toggleActive(roll: DTFRoll) {
     setTogglingId(roll.id);
@@ -202,18 +211,29 @@ export default function AdminDtfRollsPage() {
     if (!window.confirm(`Delete roll "${roll.name}"? This cannot be undone.`)) return;
     setError(null);
     try {
-      await apiDelete(`/dtf-rolls/${roll.id}`);
+      const result = await apiDelete<{ retired?: boolean; message?: string } | void>(
+        `/dtf-rolls/${roll.id}`,
+      );
       await refresh();
-      showToast("Roll deleted");
+      // The API deactivates rather than deletes rolls that appear in orders.
+      showToast(result && result.retired ? "Roll deactivated (used in orders)" : "Roll deleted");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete roll");
     }
   }
 
-  function handleSaved() {
+  async function handleSaved() {
+    // `editingRoll` was an object even when adding a roll, so this always said
+    // "updated". Use the explicit creating flag instead.
+    const wasCreating = creating;
     setEditingRoll(null);
-    showToast(editingRoll ? "Roll updated" : "Roll created");
-    refresh();
+    setCreating(false);
+    showToast(wasCreating ? "Roll created" : "Roll updated");
+    try {
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to refresh rolls");
+    }
   }
 
   function handleError(message: string) {
@@ -226,7 +246,10 @@ export default function AdminDtfRollsPage() {
         <h1 className="text-2xl font-bold tracking-tight text-deepNavy">DTF Rolls</h1>
         <button
           type="button"
-          onClick={() => setEditingRoll({ id: "", name: "", widthCm: 0, pricePerMeter: 0, stockMeters: 0, active: true })}
+          onClick={() => {
+            setEditingRoll(null);
+            setCreating(true);
+          }}
           className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
         >
           Add Roll
@@ -244,12 +267,18 @@ export default function AdminDtfRollsPage() {
         />
       )}
 
-      {editingRoll && (
+      {(creating || editingRoll) && (
         <div className="mt-6">
           <RollForm
-            roll={editingRoll.id ? editingRoll : null}
+            // Keyed so switching between rows remounts the form; without it the
+            // previous roll's defaultValues stayed on screen.
+            key={editingRoll?.id ?? "new"}
+            roll={editingRoll}
             onSaved={handleSaved}
-            onCancel={() => setEditingRoll(null)}
+            onCancel={() => {
+              setEditingRoll(null);
+              setCreating(false);
+            }}
             onError={handleError}
           />
         </div>
@@ -307,7 +336,10 @@ export default function AdminDtfRollsPage() {
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"
-                      onClick={() => setEditingRoll(roll)}
+                      onClick={() => {
+                        setCreating(false);
+                        setEditingRoll(roll);
+                      }}
                       className="text-sm font-semibold text-accent transition-colors hover:text-[#e55b28]"
                     >
                       Edit
@@ -328,7 +360,11 @@ export default function AdminDtfRollsPage() {
       </div>
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]"
+        >
           {toast}
         </div>
       )}

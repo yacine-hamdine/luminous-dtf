@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiGet } from "@/lib/adminApi";
-import { STATUS_PILL_CLASSES, STATUS_LABELS } from "@/lib/orderStatus";
+import { STATUS_LABELS, statusLabel, statusPillClass } from "@/lib/orderStatus";
 import { SkeletonTable } from "@/components/Skeleton";
 import { EmptyState, ErrorBanner } from "@/components/StateUI";
 import type { Order, OrderStatus } from "@/types";
@@ -26,7 +26,9 @@ const FILTER_LABELS: Record<"all" | OrderStatus, string> = {
 const PAGE_SIZE = 10;
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export default function AdminOrdersPage() {
@@ -47,16 +49,18 @@ export default function AdminOrdersPage() {
     apiGet<{ orders: Order[]; total: number }>(`/admin/orders?${params.toString()}`)
       .then((data) => {
         if (!cancelled) {
-          setOrders(data.orders);
-          setTotal(data.total);
-          setLoading(false);
+          setOrders(Array.isArray(data.orders) ? data.orders : []);
+          setTotal(typeof data.total === "number" ? data.total : 0);
+          setError(null);
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Failed to load orders");
-          setLoading(false);
         }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
@@ -67,6 +71,10 @@ export default function AdminOrdersPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   function changeStatus(next: "all" | OrderStatus) {
+    // Guard on no-op transitions: previously clicking the already-active filter
+    // set loading = true without changing any effect dependency, so the fetch
+    // never re-ran and the table stayed on the skeleton forever.
+    if (next === status) return;
     setStatus(next);
     setPage(1);
     setLoading(true);
@@ -151,9 +159,9 @@ export default function AdminOrdersPage() {
                   <td className="px-4 py-3 font-semibold text-deepNavy">{order.totalPrice} DZD</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${STATUS_PILL_CLASSES[order.status]}`}
+                      className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${statusPillClass(order.status)}`}
                     >
-                      {STATUS_LABELS[order.status]}
+                      {statusLabel(order.status)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-neutral-600">{formatDate(order.createdAt)}</td>

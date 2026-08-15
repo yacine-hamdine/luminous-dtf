@@ -80,9 +80,37 @@ export async function updateDtfRoll(req: Request, res: Response, next: NextFunct
   }
 }
 
+/**
+ * OrderItem.dtfRollId is ON DELETE SET NULL, so hard-deleting a roll erased the
+ * product reference from every past order that included it. Rolls that have
+ * been ordered are deactivated instead.
+ */
 export async function deleteDtfRoll(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    await prisma.dTFRoll.delete({ where: { id: req.params.id } });
+    const roll = await prisma.dTFRoll.findUnique({
+      where: { id: req.params.id },
+      select: { id: true },
+    });
+    if (!roll) {
+      res.status(404).json({ error: 'DTF roll not found' });
+      return;
+    }
+
+    const orderedCount = await prisma.orderItem.count({ where: { dtfRollId: roll.id } });
+    if (orderedCount > 0) {
+      const updated = await prisma.dTFRoll.update({
+        where: { id: roll.id },
+        data: { active: false },
+      });
+      res.status(200).json({
+        ...updated,
+        retired: true,
+        message: 'Roll appears in existing orders, so it was deactivated instead of deleted',
+      });
+      return;
+    }
+
+    await prisma.dTFRoll.delete({ where: { id: roll.id } });
     res.status(204).send();
   } catch (err) {
     if (isNotFound(err)) {

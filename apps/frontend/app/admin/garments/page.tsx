@@ -20,15 +20,17 @@ export default function AdminGarmentsPage() {
     apiGet<Garment[]>("/admin/garments")
       .then((data) => {
         if (!cancelled) {
-          setGarments(data);
-          setLoading(false);
+          setGarments(Array.isArray(data) ? data : []);
+          setError(null);
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Failed to load garments");
-          setLoading(false);
         }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
     return () => {

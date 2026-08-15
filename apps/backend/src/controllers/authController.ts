@@ -4,6 +4,14 @@ import { prisma } from '../lib/prisma.js';
 import { signAdminToken } from '../lib/jwt.js';
 import { loginSchema } from '../validation/authSchemas.js';
 
+/**
+ * A valid bcrypt hash of a value no user can supply. Comparing against it when
+ * the account is missing keeps the response time of "unknown email" and "wrong
+ * password" indistinguishable, so the endpoint cannot be used to enumerate
+ * which admin addresses exist.
+ */
+const DUMMY_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
 export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const parsed = loginSchema.safeParse(req.body);
@@ -15,7 +23,9 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
     const { email, password } = parsed.data;
     const admin = await prisma.admin.findUnique({ where: { email } });
 
-    if (!admin || !(await bcrypt.compare(password, admin.passwordHash))) {
+    const passwordMatches = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH);
+
+    if (!admin || !passwordMatches) {
       res.status(401).json({ error: 'Invalid email or password' });
       return;
     }

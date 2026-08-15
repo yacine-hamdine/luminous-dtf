@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { getTotalPrice, useCartStore } from "@/store/cart";
+import { getItemCount, getTotalPrice, MIN_METERS, useCartStore } from "@/store/cart";
 import { SkeletonBar, SkeletonList } from "@/components/Skeleton";
 import { EmptyState } from "@/components/StateUI";
 
@@ -11,16 +11,37 @@ function MetersInput({
   item,
   onCommit,
 }: {
-  item: { id: string; meters?: number };
+  item: { id: string; meters?: number; maxMeters?: number };
   onCommit: (id: string, meters: number) => void;
 }) {
+  // Held locally while typing: committing on every keystroke clamped partial
+  // input (e.g. "1." became 1) and made the field impossible to edit.
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? String(item.meters ?? MIN_METERS);
+
+  function commit() {
+    const parsed = parseFloat(value);
+    onCommit(item.id, Number.isFinite(parsed) ? parsed : MIN_METERS);
+    setDraft(null);
+  }
+
   return (
     <input
       type="number"
-      min={0.5}
+      inputMode="decimal"
+      min={MIN_METERS}
+      max={item.maxMeters}
       step={0.5}
-      value={item.meters ?? 0.5}
-      onChange={(e) => onCommit(item.id, parseFloat(e.target.value))}
+      value={value}
+      aria-label="Meters"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit();
+        }
+      }}
       className="w-24 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-deepNavy focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
     />
   );
@@ -34,6 +55,7 @@ export default function CartPage() {
   const hasHydrated = useCartStore((state) => state._hasHydrated);
 
   const total = useMemo(() => getTotalPrice(items), [items]);
+  const itemCount = useMemo(() => getItemCount(items), [items]);
 
   if (!hasHydrated) {
     return (
@@ -101,12 +123,18 @@ export default function CartPage() {
                     <p className="mt-0.5 text-sm text-neutral-600">
                       {item.colorName} · Size {item.size}
                     </p>
+                    {item.maxQuantity !== undefined && item.quantity >= item.maxQuantity && (
+                      <p className="mt-0.5 text-xs font-medium text-amber-700">
+                        Only {item.maxQuantity} available
+                      </p>
+                    )}
                     <div className="mt-2 flex items-center gap-3">
                       <button
                         type="button"
                         aria-label="Decrease quantity"
+                        disabled={item.quantity <= 1}
                         onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                        className="px-2 py-1 text-base font-semibold text-deepNavy transition-colors hover:text-accent"
+                        className="px-2 py-1 text-base font-semibold text-deepNavy transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         −
                       </button>
@@ -114,8 +142,9 @@ export default function CartPage() {
                       <button
                         type="button"
                         aria-label="Increase quantity"
+                        disabled={item.maxQuantity !== undefined && item.quantity >= item.maxQuantity}
                         onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        className="px-2 py-1 text-base font-semibold text-deepNavy transition-colors hover:text-accent"
+                        className="px-2 py-1 text-base font-semibold text-deepNavy transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         +
                       </button>
@@ -175,7 +204,7 @@ export default function CartPage() {
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between text-neutral-600">
               <dt>Items</dt>
-              <dd>{items.length}</dd>
+              <dd>{itemCount}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="font-medium text-deepNavy">Total</dt>
