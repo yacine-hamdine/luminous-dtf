@@ -65,7 +65,7 @@ export default function Footer() {
           <p className="text-label-bold text-on-surface uppercase">Support</p>
           <ul className="text-body-md text-on-surface-variant mt-4 space-y-3">
             <li>Cash on delivery nationwide</li>
-            <li>Ships across all 58 wilayas</li>
+            <li>Ships across all 69 wilayas</li>
             <li>2–3 business day production</li>
           </ul>
         </div>

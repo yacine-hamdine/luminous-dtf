@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Luminous DTF — Premium DTF printing in Algeria",
     description:
-      "Custom apparel and DTF transfer rolls, printed fast and delivered across all 58 wilayas.",
+      "Custom apparel and DTF transfer rolls, printed fast and delivered across all 69 wilayas.",
     siteName: "Luminous DTF",
     type: "website",
   },

@@ -6,7 +6,7 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "local_shipping",
     title: "Fast Nationwide Shipping",
-    body: "Rapid delivery across all 58 wilayas of Algeria, with your order tracked end to end.",
+    body: "Rapid delivery across all 69 wilayas of Algeria, with your order tracked end to end.",
   },
   {
     icon: "verified",
