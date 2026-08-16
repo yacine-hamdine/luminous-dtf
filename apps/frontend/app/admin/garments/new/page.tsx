@@ -21,8 +21,8 @@ const garmentSchema = z.object({
 type GarmentFormValues = z.infer<typeof garmentSchema>;
 
 const inputClass =
-  "w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy placeholder:text-neutral-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
-const errorClass = "border-red-400 focus:border-red-400 focus:ring-red-300";
+  "w-full rounded-lg border border-outline-variant bg-surface-container/60 px-4 py-3 text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+const errorClass = "border-error focus:border-error focus:ring-error/20";
 
 export default function AdminNewGarmentPage() {
   const router = useRouter();
@@ -71,28 +71,28 @@ export default function AdminNewGarmentPage() {
       <div>
         <Link
           href="/admin/garments"
-          className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent"
+          className="text-body-md text-on-surface-variant hover:text-primary transition-colors"
         >
           ← Back to Garments
         </Link>
       </div>
 
-      <h1 className="mt-3 text-2xl font-bold tracking-tight text-deepNavy">Add Garment</h1>
+      <h1 className="mt-3 text-2xl font-bold tracking-tight text-on-surface">Add Garment</h1>
 
       {formError && (
         <div
           role="alert"
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+          className="border-error-container bg-error-container/40 text-on-error-container text-body-md mt-6 rounded-lg border px-4 py-3 font-medium"
         >
           {formError}
         </div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-6 max-w-xl space-y-4">
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+        <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
           <div className="space-y-4">
             <div>
-              <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+              <label htmlFor="name" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                 Name
               </label>
               <input
@@ -102,12 +102,12 @@ export default function AdminNewGarmentPage() {
                 className={fieldClass(Boolean(errors.name))}
                 {...register("name")}
               />
-              {errors.name && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.name.message}</p>}
+              {errors.name && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.name.message}</p>}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="type" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                <label htmlFor="type" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                   Type
                 </label>
                 <select id="type" className={fieldClass(Boolean(errors.type))} {...register("type")}>
@@ -117,11 +117,11 @@ export default function AdminNewGarmentPage() {
                     </option>
                   ))}
                 </select>
-                {errors.type && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.type.message}</p>}
+                {errors.type && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.type.message}</p>}
               </div>
 
               <div>
-                <label htmlFor="basePrice" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+                <label htmlFor="basePrice" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                   Base price (DZD)
                 </label>
                 <input
@@ -133,13 +133,13 @@ export default function AdminNewGarmentPage() {
                   {...register("basePrice")}
                 />
                 {errors.basePrice && (
-                  <p className="mt-1.5 text-xs font-medium text-red-600">{errors.basePrice.message}</p>
+                  <p className="mt-1.5 text-label-sm font-medium text-error">{errors.basePrice.message}</p>
                 )}
               </div>
             </div>
 
             <div>
-              <label htmlFor="sizesCsv" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+              <label htmlFor="sizesCsv" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
                 Sizes <span className="font-normal text-neutral-400">(comma separated)</span>
               </label>
               <input
@@ -150,15 +150,15 @@ export default function AdminNewGarmentPage() {
                 {...register("sizesCsv")}
               />
               {errors.sizesCsv && (
-                <p className="mt-1.5 text-xs font-medium text-red-600">{errors.sizesCsv.message}</p>
+                <p className="mt-1.5 text-label-sm font-medium text-error">{errors.sizesCsv.message}</p>
               )}
             </div>
 
-            <label htmlFor="active" className="flex items-center gap-2.5 text-sm font-semibold text-deepNavy">
+            <label htmlFor="active" className="flex items-center gap-2.5 text-sm font-semibold text-on-surface">
               <input
                 id="active"
                 type="checkbox"
-                className="h-4 w-4 rounded border-neutral-300 accent-accent"
+                className="h-4 w-4 rounded border-outline-variant accent-[#ab3500]"
                 {...register("active")}
               />
               Active (available in the shop)
@@ -168,7 +168,7 @@ export default function AdminNewGarmentPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-6 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+            className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold mt-6 rounded-lg px-6 py-3 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? "Creating..." : "Create Garment"}
           </button>

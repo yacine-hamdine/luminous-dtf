@@ -21,14 +21,14 @@ export default async function GarmentPage({
       notFound();
     }
     return (
-      <div className="mx-auto w-full max-w-7xl px-5 py-20 text-center">
-        <h1 className="text-2xl font-bold text-deepNavy">Couldn&apos;t load this garment</h1>
-        <p className="mt-2 text-neutral-600">Please try again later.</p>
+      <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto py-20 text-center">
+        <h1 className="text-headline-md text-on-surface">Couldn&apos;t load this garment</h1>
+        <p className="text-body-md text-on-surface-variant mt-3">Please try again later.</p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <RetryButton />
           <Link
             href="/shop"
-            className="rounded-lg border-2 border-deepNavy px-6 py-3 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+            className="border-outline-variant text-on-surface hover:bg-surface-container text-label-bold rounded-lg border-2 px-6 py-3 transition-colors"
           >
             Back to shop
           </Link>
@@ -39,12 +39,12 @@ export default async function GarmentPage({
 
   if ((garment.variants ?? []).length === 0) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-5 py-20 text-center">
-        <h1 className="text-2xl font-bold text-deepNavy">{garment.name}</h1>
-        <p className="mt-3 text-lg text-neutral-600">Currently unavailable — check back soon.</p>
+      <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto py-20 text-center">
+        <h1 className="text-headline-md text-on-surface">{garment.name}</h1>
+        <p className="text-body-lg text-on-surface-variant mt-3">Currently unavailable — check back soon.</p>
         <Link
           href="/shop"
-          className="mt-6 inline-block rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+          className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold mt-6 inline-block rounded-lg px-6 py-3 transition-colors"
         >
           Back to shop
         </Link>
@@ -53,7 +53,7 @@ export default async function GarmentPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:py-14">
+    <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto py-12 lg:py-16">
       <GarmentVariantSelector garment={garment} />
     </div>
   );

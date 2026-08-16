@@ -1,71 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import Icon from "@/components/Icon";
 import { useCartCount } from "@/store/cart";
 
 const NAV_LINKS = [
-  { label: "Shop", href: "/shop" },
+  { label: "Home", href: "/" },
+  { label: "Custom Garments", href: "/shop" },
   { label: "DTF Rolls", href: "/dtf-rolls" },
 ];
 
-function CartIcon() {
-  return (
-    <svg
-      className="h-6 w-6"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="9" cy="21" r="1.5" />
-      <circle cx="18" cy="21" r="1.5" />
-      <path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
-    </svg>
-  );
-}
-
-function HamburgerIcon() {
-  return (
-    <svg
-      className="h-6 w-6"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M4 6h16" />
-      <path d="M4 12h16" />
-      <path d="M4 18h16" />
-    </svg>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg
-      className="h-6 w-6"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M6 6l12 12" />
-      <path d="M18 6L6 18" />
-    </svg>
-  );
+function isActive(pathname: string, href: string): boolean {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export default function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const cartCount = useCartCount();
+  const pathname = usePathname();
   const drawerRef = useRef<HTMLElement | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -111,49 +66,65 @@ export default function Header() {
   }, [drawerOpen]);
 
   return (
-    <header className="border-b border-neutral-200 bg-white">
-      <div className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5">
-        <div className="flex items-center gap-3">
+    <header className="bg-surface/80 fixed top-0 z-50 w-full shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
+      <div className="max-w-container-max px-margin-mobile lg:px-margin-desktop mx-auto flex h-20 items-center justify-between">
+        <div className="flex items-center gap-4">
           <button
             ref={openerRef}
             type="button"
-            className="-ml-2 flex h-10 w-10 items-center justify-center rounded-md text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent md:hidden"
+            className="text-on-surface-variant hover:text-primary -ml-2 flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-surface-container lg:hidden"
             aria-label="Open menu"
             aria-expanded={drawerOpen}
             aria-haspopup="dialog"
             onClick={() => setDrawerOpen(true)}
           >
-            <HamburgerIcon />
+            <Icon name="menu" />
           </button>
 
-          <Link href="/" className="text-lg font-bold tracking-tight text-deepNavy">
-            Luminous DTF
+          <Link href="/" className="flex items-center gap-3">
+            <Image
+              src="/luminous_dtf_favicon.png"
+              alt="Luminous DTF"
+              width={80}
+              height={80}
+              priority
+              className="h-9 w-9 rounded-lg object-contain"
+            />
+            <span className="text-headline-sm text-primary hidden font-bold uppercase tracking-tight sm:block">
+              Luminous DTF
+            </span>
           </Link>
         </div>
 
-        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm font-medium text-neutral-700 transition-colors hover:text-accent"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="gap-gutter hidden items-center lg:flex">
+          {NAV_LINKS.map((link) => {
+            const active = isActive(pathname, link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={
+                  active
+                    ? "text-label-bold text-primary transition-colors"
+                    : "text-label-bold text-on-surface-variant hover:text-primary transition-colors"
+                }
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-6">
           <Link
             href="/cart"
-            className="relative flex h-10 w-10 items-center justify-center rounded-md text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent"
-            aria-label={
-              cartCount === 1 ? "Cart with 1 item" : `Cart with ${cartCount} items`
-            }
+            className="text-on-surface-variant hover:text-primary relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-surface-container"
+            aria-label={cartCount === 1 ? "Cart with 1 item" : `Cart with ${cartCount} items`}
           >
-            <CartIcon />
+            <Icon name="cart" />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-white">
+              <span className="bg-primary text-on-primary absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold">
                 {cartCount}
               </span>
             )}
@@ -162,7 +133,7 @@ export default function Header() {
       </div>
 
       <div
-        className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-200 md:hidden ${
+        className={`fixed inset-0 z-40 bg-on-background/40 transition-opacity duration-200 lg:hidden ${
           drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={() => setDrawerOpen(false)}
@@ -177,19 +148,21 @@ export default function Header() {
         // `inert` keeps the off-screen drawer out of the tab order; without it
         // every link stayed keyboard-focusable while the drawer was closed.
         inert={!drawerOpen}
-        className={`fixed top-0 right-0 z-50 flex h-full w-72 flex-col bg-white shadow-xl transition-transform duration-200 md:hidden ${
+        className={`bg-surface fixed top-0 right-0 z-50 flex h-full w-72 flex-col shadow-xl transition-transform duration-200 lg:hidden ${
           drawerOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-5">
-          <span className="text-lg font-bold tracking-tight text-deepNavy">Luminous DTF</span>
+        <div className="border-outline-variant flex h-20 items-center justify-between border-b px-5">
+          <span className="text-headline-sm text-primary font-bold uppercase tracking-tight">
+            Luminous DTF
+          </span>
           <button
             type="button"
-            className="-mr-2 flex h-10 w-10 items-center justify-center rounded-md text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent"
+            className="text-on-surface-variant hover:text-primary -mr-2 flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-surface-container"
             aria-label="Close menu"
             onClick={() => setDrawerOpen(false)}
           >
-            <CloseIcon />
+            <Icon name="close" />
           </button>
         </div>
 
@@ -198,7 +171,12 @@ export default function Header() {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-md px-3 py-3 text-base font-medium text-neutral-800 transition-colors hover:bg-neutral-100 hover:text-accent"
+              aria-current={isActive(pathname, link.href) ? "page" : undefined}
+              className={
+                isActive(pathname, link.href)
+                  ? "text-primary bg-primary/5 rounded-lg px-3 py-3 text-base font-semibold"
+                  : "text-on-surface hover:bg-surface-container hover:text-primary rounded-lg px-3 py-3 text-base font-medium transition-colors"
+              }
               onClick={() => setDrawerOpen(false)}
             >
               {link.label}

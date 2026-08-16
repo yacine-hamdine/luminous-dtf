@@ -16,7 +16,7 @@ export default function DTFRollGrid({ rolls }: { rolls: DTFRoll[] }) {
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="gap-gutter grid sm:grid-cols-2 lg:grid-cols-3">
       {rolls.map((roll) => (
         <DTFRollCard key={roll.id} roll={roll} />
       ))}

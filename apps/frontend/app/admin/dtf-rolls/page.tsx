@@ -7,6 +7,9 @@ import { z } from "zod";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/adminApi";
 import { SkeletonTable } from "@/components/Skeleton";
 import { EmptyState, ErrorBanner } from "@/components/StateUI";
+import { AdminPageHeader, AdminStat } from "@/components/admin/AdminUI";
+import Icon from "@/components/Icon";
+import { formatAmount, formatMeters } from "@/lib/format";
 import type { DTFRoll } from "@/types";
 
 const rollSchema = z.object({
@@ -20,8 +23,8 @@ const rollSchema = z.object({
 type RollFormValues = z.infer<typeof rollSchema>;
 
 const inputClass =
-  "w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-deepNavy placeholder:text-neutral-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
-const errorClass = "border-red-400 focus:border-red-400 focus:ring-red-300";
+  "w-full rounded-lg border border-outline-variant bg-surface-container/60 px-4 py-3 text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+const errorClass = "border-error focus:border-error focus:ring-error/20";
 
 function RollForm({
   roll,
@@ -65,60 +68,60 @@ function RollForm({
   const fieldClass = (hasError: boolean) => (hasError ? `${inputClass} ${errorClass}` : inputClass);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="rounded-2xl border border-neutral-200 bg-white p-6">
+    <form onSubmit={handleSubmit(onSubmit)} className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold text-deepNavy">{roll ? "Edit roll" : "New roll"}</h2>
+        <h3 className="text-headline-sm text-on-surface">{roll ? "Edit roll" : "New roll"}</h3>
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm font-medium text-neutral-500 transition-colors hover:text-accent"
+          className="text-body-md text-on-surface-variant hover:text-primary transition-colors"
         >
           Cancel
         </button>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="f-name" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor="f-name" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Name
           </label>
           <input id="f-name" type="text" className={fieldClass(Boolean(errors.name))} {...register("name")} />
-          {errors.name && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.name.message}</p>}
+          {errors.name && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.name.message}</p>}
         </div>
 
         <div>
-          <label htmlFor="f-width" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor="f-width" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Width (cm)
           </label>
           <input id="f-width" type="number" min={1} step={1} className={fieldClass(Boolean(errors.widthCm))} {...register("widthCm")} />
-          {errors.widthCm && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.widthCm.message}</p>}
+          {errors.widthCm && <p className="mt-1.5 text-label-sm font-medium text-error">{errors.widthCm.message}</p>}
         </div>
 
         <div>
-          <label htmlFor="f-price" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor="f-price" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Price per meter (DZD)
           </label>
           <input id="f-price" type="number" min={0} step={1} className={fieldClass(Boolean(errors.pricePerMeter))} {...register("pricePerMeter")} />
           {errors.pricePerMeter && (
-            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.pricePerMeter.message}</p>
+            <p className="mt-1.5 text-label-sm font-medium text-error">{errors.pricePerMeter.message}</p>
           )}
         </div>
 
         <div>
-          <label htmlFor="f-stock" className="mb-1.5 block text-sm font-semibold text-deepNavy">
+          <label htmlFor="f-stock" className="mb-2 block text-label-bold uppercase tracking-wide text-on-surface">
             Stock (meters)
           </label>
           <input id="f-stock" type="number" min={0} step={0.5} className={fieldClass(Boolean(errors.stockMeters))} {...register("stockMeters")} />
           {errors.stockMeters && (
-            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.stockMeters.message}</p>
+            <p className="mt-1.5 text-label-sm font-medium text-error">{errors.stockMeters.message}</p>
           )}
         </div>
       </div>
 
-      <label htmlFor="f-active" className="flex items-center gap-2.5 text-sm font-semibold text-deepNavy">
+      <label htmlFor="f-active" className="flex items-center gap-2.5 text-sm font-semibold text-on-surface">
         <input
           id="f-active"
           type="checkbox"
-          className="h-4 w-4 rounded border-neutral-300 accent-accent"
+          className="h-4 w-4 rounded border-outline-variant accent-[#ab3500]"
           {...register("active")}
         />
         Active (available in the shop)
@@ -128,14 +131,14 @@ function RollForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28] disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold rounded-lg px-5 py-3 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? "Saving..." : "Save Roll"}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border-2 border-deepNavy px-5 py-2.5 text-sm font-semibold text-deepNavy transition-colors hover:bg-deepNavy hover:text-white"
+          className="border-outline-variant text-on-surface hover:bg-surface-container text-label-bold rounded-lg border-2 px-5 py-3 transition-colors"
         >
           Cancel
         </button>
@@ -154,6 +157,10 @@ export default function AdminDtfRollsPage() {
   const [creating, setCreating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const activeCount = rolls.filter((r) => r.active).length;
+  const totalMeters = rolls.reduce((sum, r) => sum + r.stockMeters, 0);
+  const lowStockCount = rolls.filter((r) => r.stockMeters < 5).length;
 
   useEffect(() => {
     let cancelled = false;
@@ -242,18 +249,34 @@ export default function AdminDtfRollsPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-deepNavy">DTF Rolls</h1>
-        <button
-          type="button"
-          onClick={() => {
-            setEditingRoll(null);
-            setCreating(true);
-          }}
-          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
-        >
-          Add Roll
-        </button>
+      <AdminPageHeader
+        eyebrow="Inventory"
+        title="DTF Rolls"
+        description="Transfer film sold by the meter."
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setEditingRoll(null);
+              setCreating(true);
+            }}
+            className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold inline-flex items-center gap-2 rounded-lg px-5 py-3 shadow-sm transition-colors"
+          >
+            <Icon name="plus" size={18} />
+            Add Roll
+          </button>
+        }
+      />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <AdminStat label="Rolls active" value={activeCount} icon="layers" />
+        <AdminStat label="Total stock" value={`${formatMeters(totalMeters)} m`} icon="inventory" />
+        <AdminStat
+          label="Low stock alerts"
+          value={lowStockCount}
+          icon="warning"
+          tone={lowStockCount > 0 ? "alert" : "default"}
+        />
       </div>
 
       {error && (
@@ -284,7 +307,7 @@ export default function AdminDtfRollsPage() {
         </div>
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200 bg-white">
+      <div className="bg-surface-container-lowest mt-6 overflow-x-auto rounded-xl shadow-sm">
         {loading ? (
           <SkeletonTable rows={6} />
         ) : rolls.length === 0 ? (
@@ -293,25 +316,25 @@ export default function AdminDtfRollsPage() {
             description="Add film rolls by the meter to sell on the storefront."
           />
         ) : (
-          <table className="min-w-full text-left text-sm">
+          <table className="min-w-full text-left">
             <thead>
-              <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                <th className="px-4 py-3 font-semibold">Name</th>
-                <th className="px-4 py-3 font-semibold">Width (cm)</th>
-                <th className="px-4 py-3 font-semibold">Price/m (DZD)</th>
-                <th className="px-4 py-3 font-semibold">Stock (m)</th>
-                <th className="px-4 py-3 font-semibold">Active</th>
-                <th className="px-4 py-3 font-semibold text-right">Action</th>
+              <tr className="bg-surface-container text-label-sm text-on-surface-variant uppercase tracking-wide">
+                <th className="px-5 py-4 font-semibold">Name</th>
+                <th className="px-5 py-4 font-semibold">Width (cm)</th>
+                <th className="px-5 py-4 font-semibold">Price/m (DZD)</th>
+                <th className="px-5 py-4 font-semibold">Stock (m)</th>
+                <th className="px-5 py-4 font-semibold">Active</th>
+                <th className="px-5 py-4 text-right font-semibold">Action</th>
               </tr>
             </thead>
             <tbody>
               {rolls.map((roll) => (
-                <tr key={roll.id} className="border-b border-neutral-100 last:border-b-0">
-                  <td className="px-4 py-3 font-medium text-deepNavy">{roll.name}</td>
-                  <td className="px-4 py-3 text-neutral-600">{roll.widthCm} cm</td>
-                  <td className="px-4 py-3 text-neutral-600">{roll.pricePerMeter} DZD/m</td>
-                  <td className="px-4 py-3 text-neutral-600">{roll.stockMeters % 1 === 0 ? roll.stockMeters : roll.stockMeters.toFixed(1)} m</td>
-                  <td className="px-4 py-3">
+                <tr key={roll.id} className="hover:bg-surface-container/50 transition-colors">
+                  <td className="text-body-md text-on-surface px-5 py-4 font-medium">{roll.name}</td>
+                  <td className="text-body-md text-on-surface-variant px-5 py-4">{roll.widthCm} cm</td>
+                  <td className="text-body-md text-on-surface-variant px-5 py-4">{formatAmount(roll.pricePerMeter)} DZD/m</td>
+                  <td className="text-body-md text-on-surface-variant px-5 py-4">{formatMeters(roll.stockMeters)} m</td>
+                  <td className="px-5 py-4">
                     <button
                       type="button"
                       role="switch"
@@ -320,8 +343,8 @@ export default function AdminDtfRollsPage() {
                       onClick={() => toggleActive(roll)}
                       className={
                         roll.active
-                          ? "relative h-6 w-11 rounded-full bg-emerald-500 transition-colors disabled:opacity-50"
-                          : "relative h-6 w-11 rounded-full bg-neutral-300 transition-colors disabled:opacity-50"
+                          ? "relative h-6 w-11 rounded-full bg-primary transition-colors disabled:opacity-50"
+                          : "relative h-6 w-11 rounded-full bg-surface-container-highest transition-colors disabled:opacity-50"
                       }
                     >
                       <span
@@ -333,21 +356,21 @@ export default function AdminDtfRollsPage() {
                       />
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-5 py-4 text-right">
                     <button
                       type="button"
                       onClick={() => {
                         setCreating(false);
                         setEditingRoll(roll);
                       }}
-                      className="text-sm font-semibold text-accent transition-colors hover:text-[#e55b28]"
+                      className="text-label-bold text-primary hover:text-surface-tint transition-colors"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(roll)}
-                      className="ml-3 text-sm font-medium text-neutral-500 transition-colors hover:text-red-600"
+                      className="text-label-bold text-on-surface-variant hover:text-error ml-3 transition-colors"
                     >
                       Delete
                     </button>
@@ -363,7 +386,7 @@ export default function AdminDtfRollsPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(16,185,129,0.35)]"
+          className="bg-inverse-surface text-inverse-on-surface text-body-md fixed right-6 bottom-6 z-50 rounded-lg px-5 py-3 font-semibold shadow-xl"
         >
           {toast}
         </div>

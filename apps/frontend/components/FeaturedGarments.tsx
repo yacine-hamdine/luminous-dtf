@@ -29,7 +29,7 @@ export default function FeaturedGarments() {
 
   if (error) {
     return (
-      <div className="mt-6">
+      <div>
         <ErrorBanner
           message="Couldn't load featured garments."
           onRetry={() => {
@@ -43,11 +43,7 @@ export default function FeaturedGarments() {
   }
 
   if (!garments) {
-    return (
-      <div className="mt-6">
-        <SkeletonGrid count={4} />
-      </div>
-    );
+    return <SkeletonGrid count={4} />;
   }
 
   const featured = garments.slice(0, 4);
@@ -60,7 +56,7 @@ export default function FeaturedGarments() {
         action={
           <Link
             href="/shop"
-            className="rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e55b28]"
+            className="bg-primary hover:bg-surface-tint text-on-primary text-label-bold rounded-lg px-6 py-3 transition-colors"
           >
             Browse the shop
           </Link>
@@ -70,7 +66,7 @@ export default function FeaturedGarments() {
   }
 
   return (
-    <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="gap-gutter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
       {featured.map((garment) => (
         <GarmentCard key={garment.id} garment={garment} />
       ))}
